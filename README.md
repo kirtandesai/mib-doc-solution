@@ -18,6 +18,18 @@ docker run --rm --network none \
   mib-submission /input /output/predictions.jsonl
 ```
 
+## License and attribution
+
+- This repository is licensed **AGPL-3.0** (required for compatibility with the
+  [PyMuPDF](https://github.com/pymupdf/PyMuPDF) dependency, which is AGPL-3.0).
+- `Dockerfile` and `run.sh` are derived from the MIT-licensed templates in the
+  [8090-inc/mib-doc-challenge](https://github.com/8090-inc/mib-doc-challenge)
+  repository (`Dockerfile.template`, `run.sh.template`, `examples/offline_baseline/`).
+- Other runtime dependencies: Tesseract OCR and pytesseract (Apache-2.0), Pillow (HPND).
+- Policy knowledge in `pipeline/policy.py` is either quoted from the public
+  `FIELD_MANUAL.md` or inferred from the public training labels, as the challenge
+  invites. Nothing is keyed to specific case IDs or files.
+
 ## Score locally
 
 From the challenge repository checkout (with `data/` downloaded):
