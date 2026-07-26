@@ -182,18 +182,39 @@ def parse_corrections(text):
     return corrections
 
 
+BOILERPLATE_RE = re.compile(
+    r"^(Packet MIB-\d{6} / page \d+|Synthetic hiring challenge document|MIB-\d{6} \| MIB Eyes Only)$"
+)
+MIN_CONTENT_CHARS = 40  # below this, the text layer can't be the real document
+
+
+def content_chars(lines):
+    return sum(len(l) for l in lines if not BOILERPLATE_RE.match(l))
+
+
 def extract_packet(pdf_path):
     """Return a dict of raw extracted evidence for one packet."""
+    from .ocr import ocr_page
+
     doc = fitz.open(pdf_path)
     pages = []
     for page in doc:
         visible_lines, hidden_lines = page_texts(page)
+        ocr_used = False
+        # A page whose visible text layer is near-empty but which carries an
+        # image is a scan: the pixels are the document. OCR them.
+        if content_chars(visible_lines) < MIN_CONTENT_CHARS and page.get_images():
+            ocr_lines = [l.strip() for l in ocr_page(page).splitlines() if l.strip()]
+            if content_chars(ocr_lines) >= MIN_CONTENT_CHARS:
+                visible_lines = visible_lines + ocr_lines
+                ocr_used = True
         visible_text = "\n".join(visible_lines)
         pages.append({
             "visible_lines": visible_lines,
             "visible_text": visible_text,
             "hidden_lines": hidden_lines,
             "kind": classify_page(visible_text),
+            "ocr_used": ocr_used,
             "num_images": len(page.get_images()),
         })
     doc.close()
@@ -226,7 +247,10 @@ def extract_packet(pdf_path):
     case_id = max(set(case_ids), key=case_ids.count) if case_ids else ""
 
     fields, damaged = sanitize_fields(fields)
-    flags = apply_policy_flags(fields, find_flags(visible_text))
+    flags = find_flags(visible_text)
+    if re.search(r"rescind", visible_text, re.I):
+        flags = sorted(set(flags) | {"rescinded_denial"})
+    flags = apply_policy_flags(fields, flags)
 
     return {
         "case_id": case_id,
@@ -236,6 +260,7 @@ def extract_packet(pdf_path):
         "corrections": corrections,
         "manual_finding": finding.group(1) if finding else "",
         "manual_reason": reason.group(1).strip() if reason else "",
+        "ocr_pages": sum(1 for p in pages if p["ocr_used"]),
         "has_hidden_text": bool(hidden_text.strip()),
         "hidden_text": hidden_text,
         "num_pages": len(pages),
@@ -247,25 +272,21 @@ def extract_packet(pdf_path):
 FEE_VALUES = {"paid", "waived", "unpaid", "unknown"}
 DAMAGE_RE = re.compile(r"unreadable|illegible|washed out|obscured|blank|redacted|torn|whiteout", re.I)
 
-FIELD_VALIDATORS = {
-    "sponsor_id": lambda v: bool(SPONSOR_RE.fullmatch(v.upper())),
-    "arrival_date": lambda v: bool(DATE_RE.fullmatch(v)),
-    "fee_status": lambda v: v.lower() in FEE_VALUES,
-}
-
-
 def sanitize_fields(fields):
-    """Blank out values that fail format checks; report which were visibly damaged."""
-    damaged = []
-    clean = {}
-    for key, value in fields.items():
-        value = (value or "").strip()
-        if value and DAMAGE_RE.search(value):
-            damaged.append(key)
-            value = ""
-        validator = FIELD_VALIDATORS.get(key)
-        if value and validator and not validator(value):
-            damaged.append(key)
-            value = ""
-        clean[key] = value
-    return clean, damaged
+    """Normalize noisy values and report visibly damaged ones.
+
+    Damage markers ("[DATE WASHED OUT]") are detected on the raw value —
+    they are evidence of physical document damage, which matters for
+    adjudication. Everything else is snapped to canonical form by the
+    per-field cleaners in normalize.py.
+    """
+    from .normalize import clean_fields
+
+    damaged = [
+        key for key, value in fields.items()
+        if value and DAMAGE_RE.search(str(value))
+    ]
+    cleaned = clean_fields(fields)
+    for key in damaged:
+        cleaned[key] = ""
+    return cleaned, damaged

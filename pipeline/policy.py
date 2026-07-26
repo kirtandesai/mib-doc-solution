@@ -16,3 +16,25 @@ PUBLIC_REVOKED_SPONSORS = {"SPN-0007", "SPN-0139", "SPN-4040"}
 LEARNED_EMBARGO_WORLDS = {"trappist-1e", "eris relay"}
 
 VISA_CLASSES = {"XW-1", "XW-2", "DIP-1", "MED-3", "TRANSIT-7"}
+
+# Closed vocabularies observed across the 1,000 public training labels.
+# Used to snap OCR noise to the nearest known value ("Bamard-c" ->
+# "Barnard-c"). Unseen values that are format-plausible are still accepted
+# verbatim, so novel private-test values degrade gracefully instead of
+# being forced into this list.
+LEARNED_SPECIES = [
+    "ALPHA_DRACONIAN", "ANDROMEDAN", "AQUARIAN_MANTIS", "ARCTURIAN",
+    "CENTAURI_SYNTH", "JOVIAN_GASFORM", "KAIJU_MICRO", "LUNA_SECURID",
+    "ORION_GRAYS", "SIRIUS_AVIAN", "TRIANGULAN", "VENUSIAN_MYCELIAL",
+]
+LEARNED_WORLDS = [
+    "Barnard-c", "Eris Relay", "Europa Station", "Gliese-581g",
+    "Kepler-186f", "Luyten-b", "Mars Dome-7", "Proxima-b",
+    "Sirius Outpost", "TRAPPIST-1e", "Titan Freeport", "Wolf-1061c",
+    "Zeta Reticuli",
+]
+LEARNED_PURPOSES = [
+    "archive audit", "cultural exchange", "diplomatic", "field repair",
+    "medical consult", "reactor maintenance", "research", "transit",
+    "translation", "xenobotany",
+]
