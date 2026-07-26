@@ -1,0 +1,25 @@
+# Experiment Log
+
+Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
+
+| Version | Total | Extract /50 | Classify /80 | Calib /20 | False approvals | Change |
+|---|---:|---:|---:|---:|---:|---|
+| v0.0 stub (all NEEDS_REVIEW) | 50.77 | 4.95 | 36.80 | 9.02 | 0 | format-valid baseline |
+| v0.1 text-layer KV + manual rules | 88.70 | 30.96 | 48.38 | 9.36 | 39 | naive: reads any text layer, substring flag scan |
+| v0.2 trusted-evidence layer | 93.67 | 31.81 | 51.36 | 10.50 | 37 | span-visibility classification (color/size/position) quarantines hidden text; manual adjudicator Finding decides (162/162 on train); manual corrections applied; `Observed flags:` parsing; embargo-world policy (TRAPPIST-1e, Eris Relay) |
+
+## Key dataset facts (train)
+
+- 452/1000 packets have no intake-form text layer; 663 contain image-only pages → OCR is the gating capability.
+- 188 packets carry white-text injections ("answer key"); injected adjudication is wrong 188/188. Never read content; presence → distrust text layer.
+- 162 packets have a visible Manual Adjudicator Note; `Finding:` matches truth 162/162.
+- 136 packets have `Manual correction: <field> is <value>.` overrides.
+- Embargo worlds TRAPPIST-1e (32/32), Eris Relay (18/18).
+- Stale-date and waiver rules are NOT deterministic from the text layer — receipt dates and waiver notes live in the scans (blocked on OCR).
+
+## Open problems (ranked)
+
+1. OCR pipeline for scanned pages (deskew + binarize + tesseract) — biggest single lever.
+2. Rules blocked on OCR evidence: stale dates (per-packet receipt date), waivers, revoked-sponsor stamps, biohazard checks.
+3. Decision-theoretic adjudication layer (payoff matrix from evaluator).
+4. Calibration: per-decision-path empirical confidence.

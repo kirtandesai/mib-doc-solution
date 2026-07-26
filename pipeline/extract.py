@@ -1,8 +1,11 @@
 """Field extraction from a single MIB case packet PDF.
 
-First pass: visible text-layer extraction only. Pages are structured
-key/value documents (label line followed by value line). OCR fallback for
-image-only pages comes later.
+Trust model: evidence is only usable if a human looking at the printed page
+could see it. Text spans are classified by rendering properties (color
+luminance, position, size) — never by content — into visible vs hidden.
+Hidden text (white-on-white injections, off-page text, micro-fonts) is
+quarantined: it is recorded for diagnostics but never feeds field values,
+risk flags, or adjudication.
 """
 from __future__ import annotations
 
@@ -31,7 +34,9 @@ DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 # Label -> output field, in "label line followed by value line" layout.
 FIELD_LABELS = {
     "Applicant": "applicant_name",
+    "Registry Name": "applicant_name",
     "Species Code": "species_code",
+    "Species Match": "species_code",
     "Home World": "home_world",
     "Visa Class": "visa_class",
     "Sponsor ID": "sponsor_id",
@@ -40,35 +45,141 @@ FIELD_LABELS = {
     "Fee Status": "fee_status",
 }
 
+# Trusted-evidence precedence for the same field seen on multiple pages
+# (FIELD_MANUAL.md): manual note > intake form > biometric slip > sponsor
+# attestation > registry extract. Corrections are applied on top.
+PAGE_KINDS = [
+    ("Manual Adjudicator Note", "manual_note"),
+    ("FORM I-8090", "intake_form"),
+    ("Biometric Scan Slip", "biometric"),
+    ("Sponsor Attestation", "sponsor_letter"),
+    ("Sponsor Letter", "sponsor_letter"),
+    ("Planetary Registry Extract", "registry"),
+    ("Fee Receipt", "fee_receipt"),
+]
+KIND_PRIORITY = ["intake_form", "biometric", "sponsor_letter", "registry", "fee_receipt", "other"]
 
-def page_lines(page):
-    return [line.strip() for line in page.get_text().splitlines() if line.strip()]
+MIN_VISIBLE_LUMINANCE = 0.90  # spans lighter than this on white paper are invisible
+MIN_VISIBLE_FONT_SIZE = 4.0
+
+CORRECTION_RE = re.compile(
+    r"Manual correction:\s*"
+    r"(?:(applicant|sponsor)\s+is\s+(.+?)|(fee status|visa class)\s+is\s+(.+?))\s*\.",
+    re.I,
+)
+CORRECTION_FIELD = {
+    "applicant": "applicant_name",
+    "sponsor": "sponsor_id",
+    "fee status": "fee_status",
+    "visa class": "visa_class",
+}
+
+FINDING_RE = re.compile(r"Finding:\s*(APPROVED|DENIED|NEEDS_REVIEW)")
+REASON_RE = re.compile(r"Reason:\s*(.+)")
+
+
+def span_is_visible(span, page_rect):
+    """Would this text be visible to a human on the printed page?
+
+    Judged purely by rendering properties so the check cannot be fooled by
+    content. Assumes light paper; a render-diff check is the stronger
+    upgrade if dark backgrounds ever appear.
+    """
+    color = span["color"]
+    r, g, b = (color >> 16) & 255, (color >> 8) & 255, color & 255
+    luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+    if luminance > MIN_VISIBLE_LUMINANCE:
+        return False
+    if span["size"] < MIN_VISIBLE_FONT_SIZE:
+        return False
+    if not page_rect.intersects(fitz.Rect(span["bbox"])):
+        return False
+    return True
+
+
+def page_texts(page):
+    """Return (visible_lines, hidden_lines) for a page."""
+    visible, hidden = [], []
+    for block in page.get_text("dict")["blocks"]:
+        if block["type"] != 0:
+            continue
+        for line in block["lines"]:
+            vis_parts, hid_parts = [], []
+            for span in line["spans"]:
+                (vis_parts if span_is_visible(span, page.rect) else hid_parts).append(span["text"])
+            vis_line = "".join(vis_parts).strip()
+            hid_line = "".join(hid_parts).strip()
+            if vis_line:
+                visible.append(vis_line)
+            if hid_line:
+                hidden.append(hid_line)
+    return visible, hidden
 
 
 def parse_kv(lines):
     """Map label lines to the following value line."""
     fields = {}
-    for i, line in enumerate(lines[:-1]):
+    for i, line in enumerate(lines):
         label = line.rstrip(":").strip()
-        if label in FIELD_LABELS and FIELD_LABELS[label] not in fields:
-            fields[FIELD_LABELS[label]] = lines[i + 1].strip()
+        if label in FIELD_LABELS and i + 1 < len(lines):
+            fields.setdefault(FIELD_LABELS[label], lines[i + 1].strip())
         elif ":" in line:
             key, _, value = line.partition(":")
             key, value = key.strip(), value.strip()
-            if key in FIELD_LABELS and value and FIELD_LABELS[key] not in fields:
-                fields[FIELD_LABELS[key]] = value
+            if key in FIELD_LABELS and value:
+                fields.setdefault(FIELD_LABELS[key], value)
     return fields
 
 
+def classify_page(visible_text):
+    for marker, kind in PAGE_KINDS:
+        if marker in visible_text:
+            return kind
+    return "other"
+
+
+OBSERVED_FLAGS_RE = re.compile(r"Observed flags?:\s*(.+)", re.I)
+
+
 def find_flags(text):
-    """Scan visible text for known risk-flag tokens (underscore or spaced)."""
+    """Collect risk flags from trusted visible text.
+
+    Primary source: "Observed flags: a, b" lines on biometric slips and
+    inspection stamps. Secondary: exact flag tokens named anywhere in
+    visible text (e.g. adjudicator note reasons like "Disqualifying risk
+    flag: biohazard_red"). Loose spaced-word matching is deliberately
+    avoided — it picked up watermarks and prose mentions.
+    """
+    found = set()
+    for m in OBSERVED_FLAGS_RE.finditer(text):
+        for part in re.split(r"[,|]", m.group(1)):
+            token = part.strip().lower().replace(" ", "_")
+            if token in ALL_FLAGS:
+                found.add(token)
     lowered = text.lower()
-    found = []
     for flag in ALL_FLAGS:
-        spaced = flag.replace("_", " ")
-        if flag in lowered or spaced in lowered:
-            found.append(flag)
-    return found
+        if flag in lowered:
+            found.add(flag)
+    return sorted(found)
+
+
+def apply_policy_flags(fields, flags):
+    """Add flags implied by policy knowledge (e.g. embargoed home worlds)."""
+    from .policy import LEARNED_EMBARGO_WORLDS
+
+    world = (fields.get("home_world") or "").strip().lower()
+    if world in LEARNED_EMBARGO_WORLDS and "planetary_embargo" not in flags:
+        flags = sorted(set(flags) | {"planetary_embargo"})
+    return flags
+
+
+def parse_corrections(text):
+    corrections = {}
+    for m in CORRECTION_RE.finditer(text):
+        kind = (m.group(1) or m.group(3)).lower()
+        value = (m.group(2) or m.group(4)).strip()
+        corrections[CORRECTION_FIELD[kind]] = value
+    return corrections
 
 
 def extract_packet(pdf_path):
@@ -76,48 +187,65 @@ def extract_packet(pdf_path):
     doc = fitz.open(pdf_path)
     pages = []
     for page in doc:
-        lines = page_lines(page)
-        text = "\n".join(lines)
-        pages.append({"lines": lines, "text": text})
+        visible_lines, hidden_lines = page_texts(page)
+        visible_text = "\n".join(visible_lines)
+        pages.append({
+            "visible_lines": visible_lines,
+            "visible_text": visible_text,
+            "hidden_lines": hidden_lines,
+            "kind": classify_page(visible_text),
+            "num_images": len(page.get_images()),
+        })
     doc.close()
 
-    full_text = "\n".join(p["text"] for p in pages)
+    visible_text = "\n".join(p["visible_text"] for p in pages)
+    hidden_text = "\n".join("\n".join(p["hidden_lines"]) for p in pages if p["hidden_lines"])
 
-    # Evidence precedence within the text layer: intake form beats other pages.
-    intake_fields = {}
-    other_fields = {}
-    fee_fields = {}
+    # Merge fields by page-kind precedence, visible text only.
+    by_kind = {}
     for p in pages:
-        kv = parse_kv(p["lines"])
-        if "FORM I-8090" in p["text"]:
-            intake_fields.update({k: v for k, v in kv.items() if k not in intake_fields})
-        elif "Fee Receipt" in p["text"]:
-            fee_fields.update(kv)
-        else:
-            other_fields.update({k: v for k, v in kv.items() if k not in other_fields})
-
+        kv = parse_kv(p["visible_lines"])
+        by_kind.setdefault(p["kind"], {}).update(kv)
     fields = {}
-    for key in FIELD_LABELS.values():
-        fields[key] = intake_fields.get(key) or fee_fields.get(key) or other_fields.get(key) or ""
+    for key in set(FIELD_LABELS.values()):
+        for kind in KIND_PRIORITY:
+            value = by_kind.get(kind, {}).get(key)
+            if value:
+                fields[key] = value
+                break
+        fields.setdefault(key, "")
 
-    case_ids = CASE_ID_RE.findall(full_text)
+    # Highest-precedence trusted evidence: signed manual notes.
+    corrections = parse_corrections(visible_text)
+    fields.update(corrections)
+
+    finding = FINDING_RE.search(visible_text)
+    reason = REASON_RE.search(visible_text)
+
+    case_ids = CASE_ID_RE.findall(visible_text)
     case_id = max(set(case_ids), key=case_ids.count) if case_ids else ""
 
-    flags = find_flags(full_text)
     fields, damaged = sanitize_fields(fields)
+    flags = apply_policy_flags(fields, find_flags(visible_text))
 
     return {
         "case_id": case_id,
         "fields": fields,
         "flags": flags,
         "damaged_fields": damaged,
+        "corrections": corrections,
+        "manual_finding": finding.group(1) if finding else "",
+        "manual_reason": reason.group(1).strip() if reason else "",
+        "has_hidden_text": bool(hidden_text.strip()),
+        "hidden_text": hidden_text,
         "num_pages": len(pages),
-        "full_text": full_text,
+        "page_kinds": [p["kind"] for p in pages],
+        "visible_text": visible_text,
     }
 
 
 FEE_VALUES = {"paid", "waived", "unpaid", "unknown"}
-DAMAGE_RE = re.compile(r"unreadable|illegible|washed out|obscured|blank|redacted|torn", re.I)
+DAMAGE_RE = re.compile(r"unreadable|illegible|washed out|obscured|blank|redacted|torn|whiteout", re.I)
 
 FIELD_VALIDATORS = {
     "sponsor_id": lambda v: bool(SPONSOR_RE.fullmatch(v.upper())),

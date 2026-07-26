@@ -6,15 +6,19 @@ train_labels.csv.
 from __future__ import annotations
 
 from .extract import DISQUALIFYING_FLAGS, REVIEW_FLAGS
-
-REVOKED_SPONSORS = {"SPN-0007", "SPN-0139", "SPN-4040"}
-VISA_CLASSES = {"XW-1", "XW-2", "DIP-1", "MED-3", "TRANSIT-7"}
+from .policy import PUBLIC_REVOKED_SPONSORS as REVOKED_SPONSORS
+from .policy import VISA_CLASSES
 
 
 def adjudicate(record):
     """Return (adjudication, confidence) for an extracted record."""
     fields = record["fields"]
     flags = set(record["flags"])
+
+    # A visible signed adjudicator note is the top of the evidence
+    # precedence order: when present it decides the case.
+    if record.get("manual_finding"):
+        return record["manual_finding"], 0.97
     visa = fields.get("visa_class", "").strip().upper()
     sponsor = fields.get("sponsor_id", "").strip().upper()
     fee = fields.get("fee_status", "").strip().lower()
