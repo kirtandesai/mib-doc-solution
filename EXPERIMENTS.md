@@ -9,6 +9,7 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 | v0.2 trusted-evidence layer | 93.67 | 31.81 | 51.36 | 10.50 | 37 | span-visibility classification (color/size/position) quarantines hidden text; manual adjudicator Finding decides (162/162 on train); manual corrections applied; `Observed flags:` parsing; embargo-world policy (TRAPPIST-1e, Eris Relay) |
 | v0.3 OCR + normalization | 106.00 | 36.72 | 56.91 | 12.37 | 37 | deskew+PSM3+retry cascade; closed-vocab fuzzy snap; unpaid->paid substring bug found+fixed |
 | v0.4 OCR cascade fix + damaged flag panels | 107.09 | 36.97 | 57.57 | 12.55 | 35 | cascade now measures non-boilerplate chars (footer ink OCRs even on washed-out pages); `Observed flags: [RISK PANEL MISSING]` -> flags unknown, not none |
+| v0.5 OCR-as-toolbox | 109.44 | 38.52 | 58.21 | 12.71 | 37 | fuzzy Finding-line recovery from garbled notes (15/15 correct, 280/280 total finding accuracy); fuzzy page-kind + field-label matching; 180-deg rotation attempt; explored & rejected: red-channel stamp OCR (no corpus-wide signal) |
 
 ## Key dataset facts (train)
 

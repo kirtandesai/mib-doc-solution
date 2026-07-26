@@ -77,6 +77,39 @@ CORRECTION_FIELD = {
 FINDING_RE = re.compile(r"Finding:\s*(APPROVED|DENIED|NEEDS_REVIEW)")
 REASON_RE = re.compile(r"Reason:\s*(.+)")
 
+DECISIONS = ["APPROVED", "DENIED", "NEEDS_REVIEW"]
+
+
+def _ratio(a, b):
+    import difflib
+
+    return difflib.SequenceMatcher(None, a, b).ratio()
+
+
+def fuzzy_finding(lines):
+    """Recover an adjudicator Finding from OCR-garbled note pages.
+
+    Heavily degraded notes OCR to lines like "Pining: GED 7" for
+    "Finding: DENIED". Anchor on the line structure (head token + colon
+    fuzzy-matching FINDING), then pick the decision whose spelling best
+    matches the tail — requiring a clear margin. Returns (decision,
+    damaged): a matched finding line whose decision is unreadable is
+    still evidence that a note exists, which matters for adjudication.
+    """
+    for line in lines:
+        m = re.match(r"\s*([A-Za-z]+)\s*[:;]\s*(.*)", line)
+        if not m:
+            continue
+        if _ratio(m.group(1).lower(), "finding") < 0.7:
+            continue
+        tail = re.sub(r"[^A-Z_ ]", "", m.group(2).upper()).replace(" ", "_").strip("_")
+        scored = sorted(((_ratio(tail, d) if tail else 0.0, d) for d in DECISIONS), reverse=True)
+        (best, decision), (second, _) = scored[0], scored[1]
+        if best >= 0.55 and best - second >= 0.10:
+            return decision, False
+        return "", True  # a Finding line exists but is unreadable
+    return "", False
+
 
 def span_is_visible(span, page_rect):
     """Would this text be visible to a human on the printed page?
@@ -128,6 +161,12 @@ def parse_kv(lines):
             key, value = key.strip(), value.strip()
             if key in FIELD_LABELS and value:
                 fields.setdefault(FIELD_LABELS[key], value)
+            elif value and 4 <= len(key) <= 24:
+                # OCR-garbled label ("Fee Staius: paid")
+                hits = [(name, _ratio(key.lower(), name.lower())) for name in FIELD_LABELS]
+                name, score = max(hits, key=lambda x: x[1])
+                if score >= 0.8:
+                    fields.setdefault(FIELD_LABELS[name], value)
     return fields
 
 
@@ -135,6 +174,11 @@ def classify_page(visible_text):
     for marker, kind in PAGE_KINDS:
         if marker in visible_text:
             return kind
+    # OCR-garbled headers: fuzzy-match the first few lines
+    for line in visible_text.splitlines()[:6]:
+        for marker, kind in PAGE_KINDS:
+            if len(line) >= 8 and _ratio(line.lower(), marker.lower()) >= 0.75:
+                return kind
     return "other"
 
 
@@ -247,6 +291,7 @@ def extract_packet(pdf_path):
 
     finding = FINDING_RE.search(visible_text)
     reason = REASON_RE.search(visible_text)
+    finding_value, finding_damaged = (finding.group(1), False) if finding else fuzzy_finding(visible_text.splitlines())
 
     case_ids = CASE_ID_RE.findall(visible_text)
     case_id = max(set(case_ids), key=case_ids.count) if case_ids else ""
@@ -264,7 +309,8 @@ def extract_packet(pdf_path):
         "flags_damaged": flags_damaged,
         "damaged_fields": damaged,
         "corrections": corrections,
-        "manual_finding": finding.group(1) if finding else "",
+        "manual_finding": finding_value,
+        "finding_damaged": finding_damaged,
         "manual_reason": reason.group(1).strip() if reason else "",
         "ocr_pages": sum(1 for p in pages if p["ocr_used"]),
         "has_hidden_text": bool(hidden_text.strip()),

@@ -18,7 +18,12 @@ def adjudicate(record):
     # A visible signed adjudicator note is the top of the evidence
     # precedence order: when present it decides the case.
     if record.get("manual_finding"):
-        return record["manual_finding"], 0.97
+        confidence = 0.97 if not record.get("ocr_pages") else 0.90
+        return record["manual_finding"], confidence
+
+    if record.get("finding_damaged"):
+        # an adjudicator note exists but its decision is unreadable
+        return "NEEDS_REVIEW", 0.55
     visa = fields.get("visa_class", "").strip().upper()
     sponsor = fields.get("sponsor_id", "").strip().upper()
     fee = fields.get("fee_status", "").strip().lower()

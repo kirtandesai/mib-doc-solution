@@ -94,6 +94,7 @@ def ocr_page(page):
         (img, "--psm 3"),
         (contrast_stretch(img), "--psm 3"),
         (img, "--psm 6"),
+        (img.rotate(180), "--psm 3"),  # upside-down scans (seen in corpus via OSD)
     ]
     best = ""
     for image, config in attempts:
