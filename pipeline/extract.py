@@ -151,8 +151,13 @@ def find_flags(text):
     avoided — it picked up watermarks and prose mentions.
     """
     found = set()
+    flags_damaged = False
     for m in OBSERVED_FLAGS_RE.finditer(text):
-        for part in re.split(r"[,|]", m.group(1)):
+        payload = m.group(1)
+        if DAMAGE_RE.search(payload):
+            flags_damaged = True  # flag panel destroyed: flags unknown, not "none"
+            continue
+        for part in re.split(r"[,|]", payload):
             token = part.strip().lower().replace(" ", "_")
             if token in ALL_FLAGS:
                 found.add(token)
@@ -160,7 +165,7 @@ def find_flags(text):
     for flag in ALL_FLAGS:
         if flag in lowered:
             found.add(flag)
-    return sorted(found)
+    return sorted(found), flags_damaged
 
 
 def apply_policy_flags(fields, flags):
@@ -247,7 +252,7 @@ def extract_packet(pdf_path):
     case_id = max(set(case_ids), key=case_ids.count) if case_ids else ""
 
     fields, damaged = sanitize_fields(fields)
-    flags = find_flags(visible_text)
+    flags, flags_damaged = find_flags(visible_text)
     if re.search(r"rescind", visible_text, re.I):
         flags = sorted(set(flags) | {"rescinded_denial"})
     flags = apply_policy_flags(fields, flags)
@@ -256,6 +261,7 @@ def extract_packet(pdf_path):
         "case_id": case_id,
         "fields": fields,
         "flags": flags,
+        "flags_damaged": flags_damaged,
         "damaged_fields": damaged,
         "corrections": corrections,
         "manual_finding": finding.group(1) if finding else "",

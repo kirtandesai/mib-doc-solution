@@ -7,6 +7,8 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 | v0.0 stub (all NEEDS_REVIEW) | 50.77 | 4.95 | 36.80 | 9.02 | 0 | format-valid baseline |
 | v0.1 text-layer KV + manual rules | 88.70 | 30.96 | 48.38 | 9.36 | 39 | naive: reads any text layer, substring flag scan |
 | v0.2 trusted-evidence layer | 93.67 | 31.81 | 51.36 | 10.50 | 37 | span-visibility classification (color/size/position) quarantines hidden text; manual adjudicator Finding decides (162/162 on train); manual corrections applied; `Observed flags:` parsing; embargo-world policy (TRAPPIST-1e, Eris Relay) |
+| v0.3 OCR + normalization | 106.00 | 36.72 | 56.91 | 12.37 | 37 | deskew+PSM3+retry cascade; closed-vocab fuzzy snap; unpaid->paid substring bug found+fixed |
+| v0.4 OCR cascade fix + damaged flag panels | 107.09 | 36.97 | 57.57 | 12.55 | 35 | cascade now measures non-boilerplate chars (footer ink OCRs even on washed-out pages); `Observed flags: [RISK PANEL MISSING]` -> flags unknown, not none |
 
 ## Key dataset facts (train)
 

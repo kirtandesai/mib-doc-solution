@@ -10,6 +10,8 @@ rotated scans, autocontrast for faded ones.
 """
 from __future__ import annotations
 
+import re
+
 import fitz
 import numpy as np
 import pytesseract
@@ -65,6 +67,18 @@ def contrast_stretch(img, lo_pct=0.5, hi_pct=60):
 
 
 MIN_USEFUL_CHARS = 60
+BOILERPLATE_OCR_RE = re.compile(
+    r"Packet MIB-\d{6}\s*/\s*page \d+|Synthetic hiring challenge document|MIB-\d{6}\s*\|\s*MIB Eyes Only"
+)
+
+
+def useful_chars(text):
+    """Length of OCR output that isn't page-footer boilerplate.
+
+    The footer prints in solid ink and OCRs even when the document body is
+    completely washed out, so raw length overstates how much was read.
+    """
+    return len(BOILERPLATE_OCR_RE.sub("", text).strip())
 
 
 def ocr_page(page):
@@ -84,8 +98,8 @@ def ocr_page(page):
     best = ""
     for image, config in attempts:
         text = pytesseract.image_to_string(image, config=config)
-        if len(text.strip()) > len(best.strip()):
+        if useful_chars(text) > useful_chars(best):
             best = text
-        if len(best.strip()) >= MIN_USEFUL_CHARS:
+        if useful_chars(best) >= MIN_USEFUL_CHARS:
             break
     return best

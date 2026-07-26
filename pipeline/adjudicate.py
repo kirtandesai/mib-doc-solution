@@ -61,4 +61,8 @@ def adjudicate(record):
     if record.get("damaged_fields"):
         return "NEEDS_REVIEW", 0.6
 
+    if record.get("flags_damaged"):
+        # the risk panel itself was destroyed: flags are unknown, not clean
+        return "NEEDS_REVIEW", 0.6
+
     return "APPROVED", 0.8
