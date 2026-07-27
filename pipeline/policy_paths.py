@@ -11,11 +11,11 @@ PATH_POLICY = {
     "manual_finding|APPROVED": {"decision": "APPROVED", "confidence": 1.0, "n": 56, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 127, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 1.0, "n": 97, "ev": 8.0, "ev_margin": 0.3},
-    "med3_missing_biohazard_check|NEEDS_REVIEW": {"decision": "DENIED", "confidence": 0.383, "n": 47, "ev": 3.213, "ev_margin": 0.3},
+    "med3_missing_biohazard_check|DENIED": {"decision": "DENIED", "confidence": 0.383, "n": 47, "ev": 3.213, "ev_margin": 0.3},
     "review_flags|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.667, "n": 24, "ev": 6.0, "ev_margin": 0.3},
     "revoked_sponsor_list|DENIED": {"decision": "DENIED", "confidence": 0.7, "n": 40, "ev": 5.625, "ev_margin": 0.3},
     "stale_arrival|DENIED": {"decision": "DENIED", "confidence": 0.952, "n": 21, "ev": 7.667, "ev_margin": 0.3},
     "transit_visa|DENIED": {"decision": "DENIED", "confidence": 0.926, "n": 27, "ev": 7.481, "ev_margin": 0.3},
     "unpaid_fee|DENIED": {"decision": "DENIED", "confidence": 0.939, "n": 33, "ev": 7.545, "ev_margin": 0.3},
-    "visa_unknown|DENIED": {"decision": "DENIED", "confidence": 0.444, "n": 27, "ev": 3.667, "ev_margin": 0.3},
+    "visa_unknown|NEEDS_REVIEW": {"decision": "DENIED", "confidence": 0.444, "n": 27, "ev": 3.667, "ev_margin": 0.3},
 }
