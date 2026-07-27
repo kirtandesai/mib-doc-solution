@@ -5,18 +5,18 @@ Each entry: 'rule path|rule decision' -> EV-best decision, empirical accuracy, n
 """
 
 PATH_POLICY = {
-    "clean_approve|APPROVED": {"decision": "APPROVED", "confidence": 0.603, "n": 156, "ev": 4.577, "ev_margin": 0.3},
-    "disqualifying_flag|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 77, "ev": 8.0, "ev_margin": 0.3},
+    "clean_approve|APPROVED": {"decision": "APPROVED", "confidence": 0.606, "n": 155, "ev": 4.6, "ev_margin": 0.3},
+    "disqualifying_flag|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 78, "ev": 8.0, "ev_margin": 0.3},
     "fee_unknown|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.435, "n": 232, "ev": 4.612, "ev_margin": 0.3},
     "identity_or_date_missing|NEEDS_REVIEW": {"decision": "APPROVED", "confidence": 0.643, "n": 14, "ev": 4.429, "ev_margin": 0.3},
     "manual_finding|APPROVED": {"decision": "APPROVED", "confidence": 1.0, "n": 58, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 130, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 1.0, "n": 94, "ev": 8.0, "ev_margin": 0.3},
     "med3_missing_biohazard_check|NEEDS_REVIEW": {"decision": "DENIED", "confidence": 0.391, "n": 46, "ev": 3.283, "ev_margin": 0.3},
-    "review_flags|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.724, "n": 29, "ev": 6.345, "ev_margin": 0.3},
+    "review_flags|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.742, "n": 31, "ev": 6.452, "ev_margin": 0.3},
     "revoked_sponsor_list|DENIED": {"decision": "DENIED", "confidence": 0.683, "n": 41, "ev": 5.488, "ev_margin": 0.3},
     "stale_arrival|DENIED": {"decision": "DENIED", "confidence": 0.95, "n": 20, "ev": 7.65, "ev_margin": 0.3},
     "transit_visa|DENIED": {"decision": "DENIED", "confidence": 0.926, "n": 27, "ev": 7.481, "ev_margin": 0.3},
     "unpaid_fee|DENIED": {"decision": "DENIED", "confidence": 0.939, "n": 33, "ev": 7.545, "ev_margin": 0.3},
-    "visa_unknown|NEEDS_REVIEW": {"decision": "DENIED", "confidence": 0.545, "n": 22, "ev": 4.455, "ev_margin": 0.3},
+    "visa_unknown|NEEDS_REVIEW": {"decision": "DENIED", "confidence": 0.524, "n": 21, "ev": 4.286, "ev_margin": 0.3},
 }

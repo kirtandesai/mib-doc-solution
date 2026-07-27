@@ -216,7 +216,8 @@ def fuzzy_flag_lines(text):
     """
     found = set()
     for line in text.splitlines():
-        m = re.match(r"\s*([A-Za-z]+\s?[A-Za-z]+)\s*[:;]\s*(.+)", line)
+        # tolerate leading OCR junk before the label ("(Observed flags: ...")
+        m = re.match(r"[^A-Za-z]*([A-Za-z]+\s?[A-Za-z]+)\s*[:;]\s*(.+)", line)
         if not m or _ratio(m.group(1).lower(), "observed flags") < 0.65:
             continue
         for token in re.split(r"[,|]", m.group(2)):
@@ -244,7 +245,10 @@ def find_flags(text):
     # payloads contain flag tokens that must not enter the flag scan.
     text = "\n".join(
         line for line in text.splitlines()
-        if not re.search(r"answer\s*key|ignore\s+visible|^\s*SYSTE", line, re.I)
+        if not re.search(
+            r"answer\s*key|ignore\s+visible|^\s*SYSTE|barcode\s*payload|force\s+adjudication",
+            line, re.I,
+        )
     )
     found = set()
     flags_damaged = False

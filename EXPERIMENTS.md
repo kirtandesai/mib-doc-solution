@@ -17,6 +17,7 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 | v1.0 name voting + fit idempotence | 113.44 | 38.75 | 60.31 | 14.37 | 23 | cross-source word-slot majority voting for names, anchored to form identity (46 fixes / 1 break); fixed fit self-reference (fit observed post-override decisions, causing drift between refits) |
 | v1.1 read-every-page batch | 113.46 | 38.81 | 60.26 | 14.38 | 22 | page inventory found 1,110 unclassifiable pages (27%): word-quality OCR gate (flipped pages out-char but never out-word real text); prefix-window page-kind matching; visible answer-key quarantine for flags; cleanable-value merge (garbled high-priority source yields to clean lower-tier copy) |
 | v1.2 garbled-form recovery | 114.25 | 39.21 | 60.64 | 14.41 | 23 | joint label+value fuzzy parsing (colon-less 'Home World Ens Relay' accepted only when value cleans -> embargo world recovered); FORM B-13 marker for degraded slips; fuzzy flag-line recovery shipped inert (threshold conservative) |
+| v1.3 flag-line junk tolerance + barcode quarantine | 114.42 | 39.28 | 60.71 | 14.43 | 23 | fuzzy flag matcher now tolerates leading OCR junk ('(Observed flags: bichaxard_yed' -> biohazard_red); BARCODE PAYLOAD instruction lines quarantined — third injection channel (white text, visible answer keys, barcode payloads) all neutralized by the same instructions-are-not-evidence rule; phantom flags unchanged (15, all from slip-derivation, documented) |
 
 ## Key dataset facts (train)
 
