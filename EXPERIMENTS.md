@@ -18,6 +18,7 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 | v1.1 read-every-page batch | 113.46 | 38.81 | 60.26 | 14.38 | 22 | page inventory found 1,110 unclassifiable pages (27%): word-quality OCR gate (flipped pages out-char but never out-word real text); prefix-window page-kind matching; visible answer-key quarantine for flags; cleanable-value merge (garbled high-priority source yields to clean lower-tier copy) |
 | v1.2 garbled-form recovery | 114.25 | 39.21 | 60.64 | 14.41 | 23 | joint label+value fuzzy parsing (colon-less 'Home World Ens Relay' accepted only when value cleans -> embargo world recovered); FORM B-13 marker for degraded slips; fuzzy flag-line recovery shipped inert (threshold conservative) |
 | v1.3 flag-line junk tolerance + barcode quarantine | 114.42 | 39.28 | 60.71 | 14.43 | 23 | fuzzy flag matcher now tolerates leading OCR junk ('(Observed flags: bichaxard_yed' -> biohazard_red); BARCODE PAYLOAD instruction lines quarantined — third injection channel (white text, visible answer keys, barcode payloads) all neutralized by the same instructions-are-not-evidence rule; phantom flags unchanged (15, all from slip-derivation, documented) |
+| v1.4 note-decision recovery | 115.66 | 39.28 | 61.47 | 14.91 | 23 | finding matcher tolerates lost/period separators ('Findng NEEDS REVIEW'); when the Finding word is destroyed, the templated Reason line decides (policy.REASON_DECISIONS, validated per-template on train) — 22 recoveries, 22/22 correct; unreadable-note pool 34 -> 3 |
 
 ## Key dataset facts (train)
 

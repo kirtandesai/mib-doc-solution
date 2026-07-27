@@ -65,6 +65,11 @@ def _rule_adjudicate(record, reference_date=None):
     if record.get("manual_finding"):
         confidence = 0.96 if not record.get("ocr_pages") else 0.90
         return record["manual_finding"], confidence, "manual_finding"
+    if record.get("reason_finding"):
+        # Finding word destroyed but the templated Reason line survives;
+        # template -> decision mappings validated on train (policy.py)
+        return record["reason_finding"], 0.85, "reason_finding"
+
     if record.get("finding_damaged"):
         # a note exists but its decision is unreadable
         return "NEEDS_REVIEW", 0.60, "finding_damaged"

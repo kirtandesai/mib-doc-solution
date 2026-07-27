@@ -98,7 +98,8 @@ def fuzzy_finding(lines):
     still evidence that a note exists, which matters for adjudication.
     """
     for line in lines:
-        m = re.match(r"\s*([A-Za-z]+)\s*[:;]\s*(.*)", line)
+        # separator may be colon, period, or lost entirely ("Findng NEEDS REVIEW")
+        m = re.match(r"[^A-Za-z]*([A-Za-z]+)\s*[:;.,]?\s+(.*)", line)
         if not m:
             continue
         if _ratio(m.group(1).lower(), "finding") < 0.7:
@@ -110,6 +111,29 @@ def fuzzy_finding(lines):
             return decision, False
         return "", True  # a Finding line exists but is unreadable
     return "", False
+
+
+def reason_finding(lines):
+    """Recover the decision from a readable templated Reason line when the
+    Finding word itself is destroyed. Templates validated on train (see
+    policy.REASON_DECISIONS)."""
+    from .policy import REASON_DECISIONS
+
+    for line in lines:
+        m = re.match(r"[^A-Za-z]*([A-Za-z]+)\s*[:;.,]?\s+(.*)", line)
+        if not m or _ratio(m.group(1).lower(), "reason") < 0.65:
+            continue
+        payload = re.sub(r"[^a-z ]", "", m.group(2).lower()).strip()
+        if not payload:
+            continue
+        scored = sorted(
+            ((_ratio(payload[: len(t)], t), d) for t, d in REASON_DECISIONS),
+            reverse=True,
+        )
+        (best, decision), (second, second_d) = scored[0], scored[1]
+        if best >= 0.62 and (decision == second_d or best - second >= 0.05):
+            return decision
+    return ""
 
 
 def span_is_visible(span, page_rect):
@@ -428,6 +452,9 @@ def extract_packet(pdf_path):
     finding = FINDING_RE.search(visible_text)
     reason = REASON_RE.search(visible_text)
     finding_value, finding_damaged = (finding.group(1), False) if finding else fuzzy_finding(visible_text.splitlines())
+    reason_decision = ""
+    if not finding_value:
+        reason_decision = reason_finding(visible_text.splitlines())
 
     case_ids = CASE_ID_RE.findall(visible_text)
     case_id = max(set(case_ids), key=case_ids.count) if case_ids else ""
@@ -457,6 +484,7 @@ def extract_packet(pdf_path):
         "corrections": corrections,
         "manual_finding": finding_value,
         "finding_damaged": finding_damaged,
+        "reason_finding": reason_decision,
         "manual_reason": reason.group(1).strip() if reason else "",
         "fields_by_kind": by_kind,
         "ocr_pages": sum(1 for p in pages if p["ocr_used"]),
