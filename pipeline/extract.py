@@ -276,13 +276,21 @@ def extract_packet(pdf_path):
     for p in pages:
         kv = parse_kv(p["visible_lines"])
         by_kind.setdefault(p["kind"], {}).update(kv)
+    # A damaged value at one source is not evidence the field is gone: a
+    # form's "[DATE WASHED OUT]" falls through to the registry's clean
+    # date. Damage is still recorded — it matters for adjudication.
     fields = {}
+    merge_damaged = set()
     for key in set(FIELD_LABELS.values()):
         for kind in KIND_PRIORITY:
             value = by_kind.get(kind, {}).get(key)
-            if value:
-                fields[key] = value
-                break
+            if not value:
+                continue
+            if is_damage_marker(value):
+                merge_damaged.add(key)
+                continue
+            fields[key] = value
+            break
         fields.setdefault(key, "")
 
     # Highest-precedence trusted evidence: signed manual notes.
@@ -297,6 +305,7 @@ def extract_packet(pdf_path):
     case_id = max(set(case_ids), key=case_ids.count) if case_ids else ""
 
     fields, damaged = sanitize_fields(fields)
+    damaged = sorted(set(damaged) | (merge_damaged - {k for k, v in fields.items() if v}))
     flags, flags_damaged = find_flags(visible_text)
     if re.search(r"rescind", visible_text, re.I):
         flags = sorted(set(flags) | {"rescinded_denial"})
@@ -332,7 +341,20 @@ def extract_packet(pdf_path):
 
 
 FEE_VALUES = {"paid", "waived", "unpaid", "unknown"}
-DAMAGE_RE = re.compile(r"unreadable|illegible|washed out|obscured|blank|redacted|torn|whiteout", re.I)
+DAMAGE_RE = re.compile(
+    r"unreadable|illegible|washed ?out|obscured|blank|redacted|torn|whiteout|cut ?out|missing", re.I
+)
+BRACKET_MARKER_RE = re.compile(r"[\[\({].{2,30}[\]\)}]")
+
+
+def is_damage_marker(value):
+    """Damage placeholders: known damage words, or any bracketed marker.
+
+    OCR garbles the words themselves ("[NAME GUT OUT]"), so the bracket
+    structure is the robust signal; the word list catches unbracketed ones.
+    """
+    v = str(value or "")
+    return bool(DAMAGE_RE.search(v) or BRACKET_MARKER_RE.search(v))
 
 def sanitize_fields(fields):
     """Normalize noisy values and report visibly damaged ones.
@@ -346,7 +368,7 @@ def sanitize_fields(fields):
 
     damaged = [
         key for key, value in fields.items()
-        if value and DAMAGE_RE.search(str(value))
+        if value and is_damage_marker(value)
     ]
     cleaned = clean_fields(fields)
     for key in damaged:

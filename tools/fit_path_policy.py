@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-MIN_CASES = 20  # below this, keep the hand rule; not enough data to trust
+MIN_CASES = 12  # below this, keep the hand rule; not enough data to trust
 EV_MARGIN = 0.3  # required EV gain before overriding the rule's decision
 
 PAYOFF = {
@@ -81,6 +81,11 @@ def main(train_dir, labels_csv):
             for d in ("APPROVED", "DENIED", "NEEDS_REVIEW")
         }
         best = max(ev, key=ev.get)
+        rule_decision = rule_path.rsplit("|", 1)[1]
+        # override the rule's own decision only when the EV gain clears the
+        # margin; otherwise keep the rule decision and just calibrate it
+        if best != rule_decision and ev[best] - ev[rule_decision] < EV_MARGIN:
+            best = rule_decision
         conf = round(probs[best], 3)
         print(f"{rule_path:26} n={n:4} dist={dict(dist)} EV={ {k: round(v,2) for k,v in ev.items()} } -> {best} conf={conf}")
         if n >= MIN_CASES:
