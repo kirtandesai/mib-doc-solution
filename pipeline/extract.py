@@ -222,6 +222,59 @@ def apply_policy_flags(fields, flags):
     return flags
 
 
+NAME_JUNK_RE = re.compile(r"^[A-Z]{3,}$")  # page-caption words: SCAN, IMAGE
+ATTESTS_RE = re.compile(r"attests that (.+?) is expected")
+
+
+def _name_words(candidate):
+    words = re.findall(r"[A-Za-z']+", candidate)
+    return [w for w in words if len(w) >= 2 and not NAME_JUNK_RE.match(w)][:4]
+
+
+def vote_name(by_kind, visible_text):
+    """Cross-source word-slot majority vote for the applicant name."""
+    import collections
+
+    candidates = []
+    for kind in ("intake_form", "biometric", "registry", "sponsor_letter"):
+        name = by_kind.get(kind, {}).get("applicant_name", "")
+        if name and not is_damage_marker(name) and _name_words(name):
+            candidates.append(name)
+    m = ATTESTS_RE.search(visible_text)
+    if m:
+        candidates.append(m.group(1).strip())
+    if not candidates:
+        return ""
+
+    anchor = by_kind.get("intake_form", {}).get("applicant_name", "")
+    if anchor and not is_damage_marker(anchor):
+        anchor_key = " ".join(_name_words(anchor))
+        candidates = [
+            c for c in candidates
+            if _ratio(" ".join(_name_words(c)).lower(), anchor_key.lower()) >= 0.45
+        ] or [anchor]
+
+    words = [_name_words(c) for c in candidates if _name_words(c)]
+    if not words:
+        return ""
+    target_len = collections.Counter(len(w) for w in words).most_common(1)[0][0]
+    out = []
+    for i in range(target_len):
+        slot = [w[i] for w in words if len(w) > i]
+        if not slot:
+            break
+        groups = []
+        for variant in slot:
+            for g in groups:
+                if _ratio(variant.lower(), g[0].lower()) >= 0.6:
+                    g.append(variant)
+                    break
+            else:
+                groups.append([variant])
+        out.append(collections.Counter(max(groups, key=len)).most_common(1)[0][0])
+    return " ".join(out)
+
+
 def parse_corrections(text):
     corrections = {}
     for m in CORRECTION_RE.finditer(text):
@@ -292,6 +345,16 @@ def extract_packet(pdf_path):
             fields[key] = value
             break
         fields.setdefault(key, "")
+
+    # The applicant's name appears 2-3x per packet (form, slip, registry,
+    # letter) and each OCR read fails differently: word-slot majority
+    # voting reconstructs the spelling. Anchored to the intake-form name so
+    # voting can only fix spelling, never switch to a co-packeted second
+    # applicant (manual: use the applicant of the active case id).
+    # Probe: 46 fixes / 1 break on train.
+    voted = vote_name(by_kind, visible_text)
+    if voted:
+        fields["applicant_name"] = voted
 
     # Highest-precedence trusted evidence: signed manual notes.
     corrections = parse_corrections(visible_text)

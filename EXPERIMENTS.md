@@ -13,6 +13,8 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 | v0.6 policy skeleton + robust stale rule | 110.72 | 38.46 | 59.52 | 12.74 | 38 | decision-tree on labels reveals rule structure; stale>180d rule (36/36) with DIP-1 exemption, corpus-derived p95 reference date (max() was poisoned by OCR-garbled future dates); revoked-text rule; illegible-slip derivation |
 | v0.7 fitted path policy | 112.54 | 38.46 | 59.79 | 14.29 | 38 | every rule exit is a named path; per-(path,decision) EV-optimal decision + empirical confidence fit on train (tools/fit_path_policy.py); calibration from honest per-path accuracy |
 | v0.8 MED-3 biohazard-check path | 112.62 | 38.46 | 59.92 | 14.25 | 20 | MED-3 without biometric slip = no biohazard check (manual-grounded); EV resolves it to DENIED; catastrophic false approvals halved |
+| v0.9 page-grind fixes | 112.87 | 38.51 | 60.15 | 14.21 | 23 | damage-marker fall-through (form '[DATE WASHED OUT]' no longer hides registry's readable date); structural bracket-marker detection ('[NAME CUT OUT]' leaked as a name); EV margin actually enforced |
+| v1.0 name voting + fit idempotence | 113.44 | 38.75 | 60.31 | 14.37 | 23 | cross-source word-slot majority voting for names, anchored to form identity (46 fixes / 1 break); fixed fit self-reference (fit observed post-override decisions, causing drift between refits) |
 
 ## Key dataset facts (train)
 

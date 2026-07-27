@@ -40,7 +40,7 @@ def extract_one(args):
 
 
 def main(train_dir, labels_csv):
-    from pipeline.adjudicate import adjudicate, parse_date
+    from pipeline.adjudicate import _rule_adjudicate, parse_date
 
     truth = {r["case_id"]: r for r in csv.DictReader(open(labels_csv))}
     pdfs = sorted(Path(train_dir).glob("*.pdf"))
@@ -61,7 +61,7 @@ def main(train_dir, labels_csv):
         t = truth.get(cid)
         if not t:
             continue
-        decision, _, rule_path = adjudicate(record, reference_date=reference)
+        decision, _, rule_path = _rule_adjudicate(record, reference_date=reference)
         dists[f"{rule_path}|{decision}"][t["adjudication"]] += 1
 
     lines = [
