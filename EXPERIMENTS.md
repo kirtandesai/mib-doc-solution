@@ -51,6 +51,7 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 | Color/stamp signatures on invisible-evidence denials | rejected | color histograms identical between denied and approved (1104 vs 915 red px) |
 | Header-crop fee recovery (page-triage plan; user-proposed architecture) | rejected after integration | probe: 9/60 @ 8/9 precision — but integrated: score flat (112.66), +2 false approvals, 6x runtime; fee_unknown hedge EV (4.53) ~= clean_approve EV (4.67) so recovered cases move without gain |
 | Staggered-line strip realignment | rejected | left-margin variance is layout, not displacement; 1 improved vs 8 worsened |
+| SAMPLE DENIAL watermark correlation (user-observed) | rejected | presence in error sets matches base rates (FA 18% vs TA 15%; FD 11% vs TD 20%); accuracy on watermarked packets slightly HIGHER (77% vs 73%); purpose x adjudication flat (35-50% across all ten) — the stamp is uniform noise, exactly as the manual claims |
 | Revoked-list corroboration tightening | rejected after test | fixed 5 false denials but lost 6 true denials; net -0.4 (reverted) |
 
 Conclusion: the residual classification gap (~13 pts local) is confirmed unreachable across every readable channel — text layer, OCR variants, page composition, color. The labels there follow generator ground truth absent from the page. Local plateau ~112.7; private scoring excludes unrecoverable fields from the extraction denominator, so the private score is structurally higher.
