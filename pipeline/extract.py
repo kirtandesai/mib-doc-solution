@@ -52,6 +52,7 @@ PAGE_KINDS = [
     ("Manual Adjudicator Note", "manual_note"),
     ("FORM I-8090", "intake_form"),
     ("Biometric Scan Slip", "biometric"),
+    ("FORM B-13", "biometric"),
     ("Sponsor Attestation", "sponsor_letter"),
     ("Sponsor Letter", "sponsor_letter"),
     ("Planetary Registry Extract", "registry"),
@@ -167,6 +168,22 @@ def parse_kv(lines):
                 name, score = max(hits, key=lambda x: x[1])
                 if score >= 0.8:
                     fields.setdefault(FIELD_LABELS[name], value)
+        else:
+            # colon lost to degradation ("Home World Ens Relay"): try each
+            # label as a fuzzy line prefix, but only accept when the
+            # remainder survives that field's cleaner — joint label+value
+            # validation keeps precision high at a low label cutoff
+            from .normalize import CLEANERS
+
+            for label, field in FIELD_LABELS.items():
+                prefix = line[: len(label) + 2].strip()
+                if _ratio(prefix.lower(), label.lower()) < 0.65:
+                    continue
+                value = line[len(label):].strip(" :;,.")
+                cleaner = CLEANERS.get(field)
+                if value and cleaner and cleaner(value):
+                    fields.setdefault(field, value)
+                    break
     return fields
 
 
@@ -187,6 +204,30 @@ def classify_page(visible_text):
 
 
 OBSERVED_FLAGS_RE = re.compile(r"Observed flags?:\s*(.+)", re.I)
+
+
+def fuzzy_flag_lines(text):
+    """Recover flags from garbled observed-flags lines.
+
+    Degraded slips read "Obeetwed fags: Usgbie_bscmetnes" for
+    "Observed flags: illegible_biometrics". Anchor on a fuzzy line head,
+    then match payload tokens against the closed flag vocabulary with a
+    margin over the runner-up.
+    """
+    found = set()
+    for line in text.splitlines():
+        m = re.match(r"\s*([A-Za-z]+\s?[A-Za-z]+)\s*[:;]\s*(.+)", line)
+        if not m or _ratio(m.group(1).lower(), "observed flags") < 0.65:
+            continue
+        for token in re.split(r"[,|]", m.group(2)):
+            token = re.sub(r"[^a-z_ ]", "", token.strip().lower()).replace(" ", "_")
+            if not token or token in ("none", "nane", "nong"):
+                continue
+            scored = sorted(((_ratio(token, f), f) for f in ALL_FLAGS), reverse=True)
+            (best, flag), (second, _) = scored[0], scored[1]
+            if best >= 0.60 and best - second >= 0.08:
+                found.add(flag)
+    return found
 
 
 def find_flags(text):
@@ -220,6 +261,7 @@ def find_flags(text):
     for flag in ALL_FLAGS:
         if flag in lowered:
             found.add(flag)
+    found |= fuzzy_flag_lines(text)
     return sorted(found), flags_damaged
 
 

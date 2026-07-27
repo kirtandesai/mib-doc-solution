@@ -5,18 +5,18 @@ Each entry: 'rule path|rule decision' -> EV-best decision, empirical accuracy, n
 """
 
 PATH_POLICY = {
-    "clean_approve|APPROVED": {"decision": "APPROVED", "confidence": 0.604, "n": 154, "ev": 4.61, "ev_margin": 0.3},
-    "disqualifying_flag|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 74, "ev": 8.0, "ev_margin": 0.3},
-    "fee_unknown|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.43, "n": 237, "ev": 4.582, "ev_margin": 0.3},
+    "clean_approve|APPROVED": {"decision": "APPROVED", "confidence": 0.603, "n": 156, "ev": 4.577, "ev_margin": 0.3},
+    "disqualifying_flag|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 77, "ev": 8.0, "ev_margin": 0.3},
+    "fee_unknown|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.435, "n": 232, "ev": 4.612, "ev_margin": 0.3},
     "identity_or_date_missing|NEEDS_REVIEW": {"decision": "APPROVED", "confidence": 0.643, "n": 14, "ev": 4.429, "ev_margin": 0.3},
     "manual_finding|APPROVED": {"decision": "APPROVED", "confidence": 1.0, "n": 58, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 130, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 1.0, "n": 94, "ev": 8.0, "ev_margin": 0.3},
-    "med3_missing_biohazard_check|NEEDS_REVIEW": {"decision": "DENIED", "confidence": 0.383, "n": 47, "ev": 3.213, "ev_margin": 0.3},
-    "review_flags|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.692, "n": 26, "ev": 6.154, "ev_margin": 0.3},
-    "revoked_sponsor_list|DENIED": {"decision": "DENIED", "confidence": 0.667, "n": 39, "ev": 5.359, "ev_margin": 0.3},
-    "stale_arrival|DENIED": {"decision": "DENIED", "confidence": 0.952, "n": 21, "ev": 7.667, "ev_margin": 0.3},
+    "med3_missing_biohazard_check|NEEDS_REVIEW": {"decision": "DENIED", "confidence": 0.391, "n": 46, "ev": 3.283, "ev_margin": 0.3},
+    "review_flags|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.724, "n": 29, "ev": 6.345, "ev_margin": 0.3},
+    "revoked_sponsor_list|DENIED": {"decision": "DENIED", "confidence": 0.683, "n": 41, "ev": 5.488, "ev_margin": 0.3},
+    "stale_arrival|DENIED": {"decision": "DENIED", "confidence": 0.95, "n": 20, "ev": 7.65, "ev_margin": 0.3},
     "transit_visa|DENIED": {"decision": "DENIED", "confidence": 0.926, "n": 27, "ev": 7.481, "ev_margin": 0.3},
     "unpaid_fee|DENIED": {"decision": "DENIED", "confidence": 0.939, "n": 33, "ev": 7.545, "ev_margin": 0.3},
-    "visa_unknown|NEEDS_REVIEW": {"decision": "DENIED", "confidence": 0.458, "n": 24, "ev": 3.75, "ev_margin": 0.3},
+    "visa_unknown|NEEDS_REVIEW": {"decision": "DENIED", "confidence": 0.545, "n": 22, "ev": 4.455, "ev_margin": 0.3},
 }
