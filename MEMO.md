@@ -1,7 +1,7 @@
 # Technical Memo — MIB Doc Challenge
 
-**Solution repository:** (public repo link) · **Local train score: 115.9/150**
-(extraction 39.5/50, classification 61.5/80, calibration 14.9/20, 20
+**Solution repository:** (public repo link) · **Local train score: 117.1/150**
+(extraction 40.5/50, classification 61.8/80, calibration 14.8/20, 22
 catastrophic false approvals in 1,000 cases, 0 missing cases, ~0.3 s/PDF on
 4 vCPU — 20× inside the runtime budget).
 
@@ -58,7 +58,7 @@ blanket hedging. All label-derived knowledge lives in `policy.py` /
 `policy_paths.py` with documented supporting evidence — policy-level
 generalizations only, nothing keyed to a case, file, or dataset date.
 
-## Process: build, then look, then fix — eighteen times
+## Process: build, then look, then fix — twenty-three times
 
 The score history (EXPERIMENTS.md) is a sequence of small verified fixes
 found by reading actual failing pages, not by tuning aggregates: a

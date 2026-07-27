@@ -203,7 +203,7 @@ lost true denials).
 
 ## Current state
 
-115.89/150 local: extraction 39.52/50, classification 61.49/80, calibration 14.88/20, 20 catastrophic false approvals, 0 missing cases, ~0.3 s/PDF (20× inside budget). Private scoring excludes designed-unrecoverable fields from the
+117.09/150 local: extraction 40.50/50, classification 61.84/80, calibration 14.75/20, 22 catastrophic false approvals, 0 missing cases, ~0.3 s/PDF (20× inside budget). Private scoring excludes designed-unrecoverable fields from the
 extraction denominator, so the private score is structurally higher than local.
 
 ## Ideas considered but not implemented (for reconsideration)
