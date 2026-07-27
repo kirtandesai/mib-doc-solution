@@ -74,6 +74,15 @@ def main(input_dir, output_path):
     # otherwise poison the reference and mark the whole corpus stale.
     reference_date = arrivals[int(0.95 * (len(arrivals) - 1))] if arrivals else None
 
+    if reference_date:
+        from pipeline.normalize import repair_year
+
+        for _, record in extracted:
+            if record is not None and record["fields"].get("arrival_date"):
+                record["fields"]["arrival_date"] = repair_year(
+                    record["fields"]["arrival_date"], reference_date
+                )
+
     with open(output, "w") as f:
         for pdf_path, record in extracted:
             pred = to_prediction(pdf_path, record, reference_date)

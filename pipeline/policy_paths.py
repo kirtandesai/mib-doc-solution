@@ -5,10 +5,9 @@ Each entry: 'rule path|rule decision' -> EV-best decision, empirical accuracy, n
 """
 
 PATH_POLICY = {
-    "clean_approve|APPROVED": {"decision": "APPROVED", "confidence": 0.605, "n": 152, "ev": 4.579, "ev_margin": 0.3},
+    "clean_approve|APPROVED": {"decision": "APPROVED", "confidence": 0.61, "n": 154, "ev": 4.623, "ev_margin": 0.3},
     "disqualifying_flag|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 75, "ev": 8.0, "ev_margin": 0.3},
     "fee_unknown|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.435, "n": 216, "ev": 4.611, "ev_margin": 0.3},
-    "identity_or_date_missing|NEEDS_REVIEW": {"decision": "APPROVED", "confidence": 0.583, "n": 12, "ev": 3.833, "ev_margin": 0.3},
     "manual_finding|APPROVED": {"decision": "APPROVED", "confidence": 1.0, "n": 60, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 136, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 1.0, "n": 100, "ev": 8.0, "ev_margin": 0.3},

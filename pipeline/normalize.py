@@ -20,6 +20,10 @@ FEE_WORDS = ["paid", "waived", "unpaid", "unknown"]
 DIGIT_FIXES = str.maketrans({"l": "1", "I": "1", "O": "0", "o": "0"})
 
 
+BOILER_VALUE_RE = re.compile(r"synthetic|hiring|challenge|document|packet|page \d", re.I)
+CAPS_JUNK_RE = re.compile(r"\s+[A-Z]{3,}(\s+[A-Z]{3,})*$")  # trailing captions: "... PASSPORT IMAGE"
+
+
 def fuzzy(value, vocab, cutoff=0.75):
     """Nearest vocab entry above cutoff, else None. Case-insensitive."""
     if not value:
@@ -29,6 +33,22 @@ def fuzzy(value, vocab, cutoff=0.75):
         return lowered[value.lower()]
     match = difflib.get_close_matches(value.lower(), list(lowered), n=1, cutoff=cutoff)
     return lowered[match[0]] if match else None
+
+
+def fuzzy_margin(value, vocab, cutoff, margin=0.08):
+    """Vocab snap at a lower cutoff, safe only with a margin over the
+    runner-up; also accepts unique-prefix truncations ("Luyt" -> Luyten-b)."""
+    if not value:
+        return None
+    v = value.lower().strip()
+    prefix_hits = [e for e in vocab if len(v) >= 4 and e.lower().startswith(v)]
+    if len(prefix_hits) == 1:
+        return prefix_hits[0]
+    scored = sorted(((difflib.SequenceMatcher(None, v, e.lower()).ratio(), e) for e in vocab), reverse=True)
+    (best, entry), (second, _) = scored[0], scored[1] if len(scored) > 1 else (0.0, "")
+    if best >= cutoff and best - second >= margin:
+        return entry
+    return None
 
 
 def clean_sponsor(value):
@@ -73,7 +93,8 @@ def clean_fee(value):
 
 
 def clean_species(value):
-    hit = fuzzy((value or "").strip().replace(" ", "_"), LEARNED_SPECIES, cutoff=0.72)
+    v = (value or "").strip().replace(" ", "_")
+    hit = fuzzy(v, LEARNED_SPECIES, cutoff=0.72) or fuzzy_margin(v, LEARNED_SPECIES, cutoff=0.60)
     if hit:
         return hit
     # unseen but plausible: UPPER_SNAKE tokens
@@ -82,19 +103,66 @@ def clean_species(value):
 
 
 def clean_world(value):
-    hit = fuzzy(value, LEARNED_WORLDS, cutoff=0.72)
+    value = CAPS_JUNK_RE.sub("", value or "").strip()
+    if BOILER_VALUE_RE.search(value):
+        return ""
+    hit = fuzzy(value, LEARNED_WORLDS, cutoff=0.72) or fuzzy_margin(value, LEARNED_WORLDS, cutoff=0.60)
     if hit:
         return hit
-    candidate = (value or "").strip()
+    candidate = value.strip()
     return candidate if re.fullmatch(r"[A-Za-z][A-Za-z0-9 .'-]{2,30}", candidate) else ""
 
 
 def clean_purpose(value):
-    hit = fuzzy(value, LEARNED_PURPOSES, cutoff=0.72)
+    if BOILER_VALUE_RE.search(value or ""):
+        return ""
+    hit = fuzzy(value, LEARNED_PURPOSES, cutoff=0.72) or fuzzy_margin(value, LEARNED_PURPOSES, cutoff=0.62)
     if hit:
         return hit
     candidate = (value or "").strip().lower()
     return candidate if re.fullmatch(r"[a-z][a-z ]{2,40}", candidate) else ""
+
+
+def repair_year(date_str, reference):
+    """Repair OCR digit errors in the year against the corpus era.
+
+    Dates far beyond the reference ("2028-06-28" for 2026) are systematic
+    digit misreads. Try every single-digit year substitution; accept only
+    when exactly one candidate lands in the plausible window.
+    """
+    import datetime
+
+    try:
+        d = datetime.date.fromisoformat(date_str)
+    except (TypeError, ValueError):
+        return date_str
+    lo, hi = reference - datetime.timedelta(days=1500), reference + datetime.timedelta(days=90)
+    if lo <= d <= hi:
+        return date_str
+    year = date_str[:4]
+
+    def in_window(subs):
+        candidates = set()
+        for i in range(4):
+            for digit in subs.get(year[i], ""):
+                try:
+                    cand = datetime.date.fromisoformat(year[:i] + digit + year[i + 1:] + date_str[4:])
+                except ValueError:
+                    continue
+                if lo <= cand <= hi:
+                    candidates.add(cand)
+        return candidates
+
+    # tier 1: shape-confusable digit pairs (8<->6, 0<->6, 5<->0), the
+    # misreads actually observed; tier 2: any digit, only if tier 1 is empty
+    confusable = in_window({"8": "6", "6": "8", "0": "6", "5": "0"})
+    if len(confusable) == 1:
+        return confusable.pop().isoformat()
+    if not confusable:
+        broad = in_window({d: "0123456789".replace(d, "") for d in "0123456789"})
+        if len(broad) == 1:
+            return broad.pop().isoformat()
+    return date_str
 
 
 def clean_name(value):

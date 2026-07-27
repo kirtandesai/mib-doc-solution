@@ -53,6 +53,15 @@ def main(train_dir, labels_csv):
     )
     reference = arrivals[int(0.95 * (len(arrivals) - 1))] if arrivals else None
 
+    if reference:
+        from pipeline.normalize import repair_year
+
+        for _, record in extracted:
+            if record is not None and record["fields"].get("arrival_date"):
+                record["fields"]["arrival_date"] = repair_year(
+                    record["fields"]["arrival_date"], reference
+                )
+
     dists = defaultdict(Counter)
     for path, record in extracted:
         if record is None:
