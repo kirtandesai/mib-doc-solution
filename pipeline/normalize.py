@@ -38,7 +38,17 @@ def clean_sponsor(value):
 
 def clean_date(value):
     m = DATE_LOOSE_RE.search(value or "")
-    return f"{m.group(1)}-{m.group(2)}-{m.group(3)}" if m else ""
+    if not m:
+        return ""
+    candidate = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    # must be a real calendar date: OCR garble like 2026-04-43 passes the
+    # format regex but is not evidence of anything
+    import datetime
+    try:
+        datetime.date.fromisoformat(candidate)
+    except ValueError:
+        return ""
+    return candidate
 
 
 def clean_visa(value):
