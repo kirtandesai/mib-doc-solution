@@ -59,6 +59,13 @@ PAGE_KINDS = [
     ("Fee Receipt", "fee_receipt"),
 ]
 KIND_PRIORITY = ["intake_form", "biometric", "sponsor_letter", "registry", "fee_receipt", "other"]
+# Per-field overrides: when form and letter disagree on the sponsor, the
+# letter is right 31/34 on train (the attestation prose survives
+# degradation better than the form's field box).
+FIELD_KIND_PRIORITY = {
+    "sponsor_id": ["sponsor_letter", "intake_form", "biometric", "registry", "fee_receipt", "other"],
+}
+ATTESTS_SPONSOR_RE = re.compile(r"Sponsor\s+(SPN[-.\s]?\d{4})\s+attests", re.I)
 
 MIN_VISIBLE_LUMINANCE = 0.90  # spans lighter than this on white paper are invisible
 MIN_VISIBLE_FONT_SIZE = 4.0
@@ -415,12 +422,18 @@ def extract_packet(pdf_path):
     # date. Damage is still recorded — it matters for adjudication.
     from .normalize import CLEANERS
 
+    # the attestation prose names the sponsor even when the letter has no
+    # labeled field line
+    m = ATTESTS_SPONSOR_RE.search(visible_text)
+    if m:
+        by_kind.setdefault("sponsor_letter", {}).setdefault("sponsor_id", m.group(1))
+
     fields = {}
     fields_source = {}
     merge_damaged = set()
     for key in set(FIELD_LABELS.values()):
         fallback, fallback_kind = "", ""
-        for kind in KIND_PRIORITY:
+        for kind in FIELD_KIND_PRIORITY.get(key, KIND_PRIORITY):
             value = by_kind.get(kind, {}).get(key)
             if not value:
                 continue
