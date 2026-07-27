@@ -147,11 +147,63 @@ Full table in `EXPERIMENTS.md`. The ones that shaped strategy:
   generator noise — declined deliberately (this is also what the anti-gaming
   audit disqualifies).
 
+## Phase 4 — The page-level grind (→ 115.89)
+
+Direction change on user feedback: stop concluding from aggregate probes;
+read files, pages, sections, words. Eighteen defects found and fixed this
+way (112.67 → 115.89), each probed against labels before integration:
+
+**17. Damage fall-through + structural markers.** A form's "[DATE WASHED
+OUT]" was hiding the registry's readable copy of the same date (11/12
+recoverable); "[NAME CUT OUT]" shipped as a name because "cut out" wasn't
+in the damage word list — markers are bracket-structural now since OCR
+garbles the words themselves.
+
+**18. Cross-source name voting.** Names print 2-3x per packet and each OCR
+read fails differently; word-slot majority voting reconstructs spelling,
+anchored to the intake-form identity so it can never switch to a
+co-packeted second applicant; manual corrections stay supreme. Three
+refinement rounds: naive 49/29 fix/break → anchored 46/28 → correction-
+aware 46/1.
+
+**19. Fit idempotence.** tools/fit_path_policy.py observed the wrapper's
+overridden decisions — each refit consumed the previous table's output.
+Path drift I had misattributed to noise for several rounds. Fits now
+observe _rule_adjudicate.
+
+**20. Read-every-page batch.** A per-page inventory (kind + expected-field
+audit over 4,159 pages) showed 27% of pages OCR'd readable text we failed
+to understand. Word-quality cascade ranking (flipped pages out-char but
+never out-word real text); prefix-window header matching; visible
+answer-key + barcode-payload quarantine (injection channels #2 and #3);
+cleanable-value merge (garbled high-priority source yields to clean
+lower-tier copy). Unclassifiable pages 1,110 → 944.
+
+**21. Garbled-form recovery.** Joint label+value fuzzy parsing: a
+colon-less "Home World Ens Relay" is accepted only because "Ens Relay"
+cleans to Eris Relay — which is an embargo world, so the recovery feeds
+adjudication too. FORM B-13 as a biometric marker.
+
+**22. Note-decision recovery.** Finding separators tolerate loss/periods
+("Findng NEEDS REVIEW"); when the Finding word is destroyed, the templated
+Reason line decides — template→decision mappings validated per-template
+(39/39, 19/19, 5/5...). 22 recoveries, 22/22 correct; unreadable-note pool
+34 → 3.
+
+**23. Value repair.** Corpus-window year repair with shape-confusion
+priors (8↔6, 0↔6, 5↔0), unique-candidate-only; margin-gated vocab cutoffs
+with unique-prefix truncation matching; caption/boilerplate rejection.
+False approvals returned to 20 via corrected stale dates.
+
+**Integration-rejected in this phase** (probe passed, integration failed):
+header-crop fee recovery (score-flat, +2 false approvals, 6× runtime — the
+fee_unknown hedge EV nearly equals clean_approve EV, so moving cases
+gains nothing); revoked-list corroboration (traded 5 false denials for 6
+lost true denials).
+
 ## Current state
 
-112.67/150 local: extraction 38.46/50, classification 59.54/80, calibration
-14.25/20, 20 catastrophic false approvals, 0 missing cases, ~0.3 s/PDF (20×
-inside budget). Private scoring excludes designed-unrecoverable fields from the
+115.89/150 local: extraction 39.52/50, classification 61.49/80, calibration 14.88/20, 20 catastrophic false approvals, 0 missing cases, ~0.3 s/PDF (20× inside budget). Private scoring excludes designed-unrecoverable fields from the
 extraction denominator, so the private score is structurally higher than local.
 
 ## Ideas considered but not implemented (for reconsideration)
