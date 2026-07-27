@@ -66,6 +66,8 @@ FIELD_KIND_PRIORITY = {
     "sponsor_id": ["sponsor_letter", "intake_form", "biometric", "registry", "fee_receipt", "other"],
 }
 ATTESTS_SPONSOR_RE = re.compile(r"Sponsor\s+(SPN[-.\s]?\d{4})\s+attests", re.I)
+ATTESTS_PURPOSE_RE = re.compile(r"expected\s+on\s+Earth\s+for\s+([a-z][a-z ]{2,30}?)[.\n]", re.I)
+ATTESTS_VISA_RE = re.compile(r"class\s+([A-Z]{2,7}\s?-?\s?\d)\s+compliance", re.I)
 
 MIN_VISIBLE_LUMINANCE = 0.90  # spans lighter than this on white paper are invisible
 MIN_VISIBLE_FONT_SIZE = 4.0
@@ -422,11 +424,16 @@ def extract_packet(pdf_path):
     # date. Damage is still recorded — it matters for adjudication.
     from .normalize import CLEANERS
 
-    # the attestation prose names the sponsor even when the letter has no
-    # labeled field line
-    m = ATTESTS_SPONSOR_RE.search(visible_text)
-    if m:
-        by_kind.setdefault("sponsor_letter", {}).setdefault("sponsor_id", m.group(1))
+    # the attestation prose states sponsor, purpose, and visa class even
+    # when the letter has no labeled field lines
+    for regex, field in (
+        (ATTESTS_SPONSOR_RE, "sponsor_id"),
+        (ATTESTS_PURPOSE_RE, "declared_purpose"),
+        (ATTESTS_VISA_RE, "visa_class"),
+    ):
+        m = regex.search(visible_text)
+        if m:
+            by_kind.setdefault("sponsor_letter", {}).setdefault(field, m.group(1).strip())
 
     fields = {}
     fields_source = {}
