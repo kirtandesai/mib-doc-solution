@@ -86,6 +86,10 @@ def _rule_adjudicate(record, reference_date=None):
         return "DENIED", 0.80, "revoked_sponsor_text"
 
     if visa == "TRANSIT-7":
+        # NOTE: gating this by source kind was tested and reverted — the
+        # visa VALUE from unidentifiable pages is a coin flip (3/7), but
+        # the adjudication outcome is DENIED 4/5 regardless (decoy-transit
+        # packets are denied for other reasons), so the denial stands.
         return "DENIED", 0.90, "transit_visa"
 
     if fee == "unpaid":

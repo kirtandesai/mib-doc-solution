@@ -416,9 +416,10 @@ def extract_packet(pdf_path):
     from .normalize import CLEANERS
 
     fields = {}
+    fields_source = {}
     merge_damaged = set()
     for key in set(FIELD_LABELS.values()):
-        fallback = ""
+        fallback, fallback_kind = "", ""
         for kind in KIND_PRIORITY:
             value = by_kind.get(kind, {}).get(key)
             if not value:
@@ -431,9 +432,13 @@ def extract_packet(pdf_path):
             cleaner = CLEANERS.get(key)
             if cleaner is None or cleaner(value):
                 fields[key] = value
+                fields_source[key] = kind
                 break
-            fallback = fallback or value
-        fields.setdefault(key, fallback)
+            if not fallback:
+                fallback, fallback_kind = value, kind
+        if key not in fields:
+            fields[key] = fallback
+            fields_source[key] = fallback_kind
 
     # The applicant's name appears 2-3x per packet (form, slip, registry,
     # letter) and each OCR read fails differently: word-slot majority
@@ -487,6 +492,7 @@ def extract_packet(pdf_path):
         "reason_finding": reason_decision,
         "manual_reason": reason.group(1).strip() if reason else "",
         "fields_by_kind": by_kind,
+        "fields_source": fields_source,
         "ocr_pages": sum(1 for p in pages if p["ocr_used"]),
         "has_hidden_text": bool(hidden_text.strip()),
         "hidden_text": hidden_text,
