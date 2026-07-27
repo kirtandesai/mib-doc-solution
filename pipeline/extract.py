@@ -300,18 +300,28 @@ def extract_packet(pdf_path):
     flags, flags_damaged = find_flags(visible_text)
     if re.search(r"rescind", visible_text, re.I):
         flags = sorted(set(flags) | {"rescinded_denial"})
+    # An illegible biometric slip is itself the flag: the slip page exists
+    # but none of its identity fields could be read.
+    bio = by_kind.get("biometric", {})
+    if "biometric" in [p["kind"] for p in pages] and not (
+        bio.get("applicant_name") or bio.get("species_code")
+    ):
+        flags = sorted(set(flags) | {"illegible_biometrics"})
     flags = apply_policy_flags(fields, flags)
+    sponsor_revoked_text = bool(re.search(r"revok", visible_text, re.I))
 
     return {
         "case_id": case_id,
         "fields": fields,
         "flags": flags,
         "flags_damaged": flags_damaged,
+        "sponsor_revoked_text": sponsor_revoked_text,
         "damaged_fields": damaged,
         "corrections": corrections,
         "manual_finding": finding_value,
         "finding_damaged": finding_damaged,
         "manual_reason": reason.group(1).strip() if reason else "",
+        "fields_by_kind": by_kind,
         "ocr_pages": sum(1 for p in pages if p["ocr_used"]),
         "has_hidden_text": bool(hidden_text.strip()),
         "hidden_text": hidden_text,

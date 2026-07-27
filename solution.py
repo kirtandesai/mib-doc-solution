@@ -2,55 +2,59 @@
 """MIB Doc Challenge pipeline entrypoint.
 
 Usage: solution.py <input_pdf_dir> <output_predictions_path>
+
+Two passes: extract evidence from every packet in parallel, then
+adjudicate. The staleness reference date is derived from the batch itself
+(max arrival date seen), so the rule is not tied to when a dataset was
+generated.
 """
 import json
 import sys
 from multiprocessing import Pool
 from pathlib import Path
 
-from pipeline.adjudicate import adjudicate
+from pipeline.adjudicate import adjudicate, parse_date
 from pipeline.extract import extract_packet
 
 WORKERS = 4
 
+FALLBACK = {
+    "applicant_name": "unknown",
+    "species_code": "unknown",
+    "home_world": "unknown",
+    "visa_class": "unknown",
+    "sponsor_id": "SPN-0000",
+    "arrival_date": "1900-01-01",
+    "declared_purpose": "unknown",
+    "fee_status": "unknown",
+}
 
-def predict_one(pdf_path):
+
+def extract_one(pdf_path):
     pdf_path = Path(pdf_path)
     try:
         record = extract_packet(pdf_path)
     except Exception:
-        return {
-            "case_id": pdf_path.stem,
-            "applicant_name": "unknown",
-            "species_code": "unknown",
-            "home_world": "unknown",
-            "visa_class": "unknown",
-            "sponsor_id": "SPN-0000",
-            "arrival_date": "1900-01-01",
-            "declared_purpose": "unknown",
-            "risk_flags": "none",
-            "fee_status": "unknown",
-            "adjudication": "NEEDS_REVIEW",
-            "confidence": 0.1,
-        }
+        record = None
+    return str(pdf_path), record
 
-    decision, confidence = adjudicate(record)
+
+def to_prediction(pdf_path, record, reference_date):
+    stem = Path(pdf_path).stem
+    if record is None:
+        return {
+            "case_id": stem, **FALLBACK, "risk_flags": "none",
+            "adjudication": "NEEDS_REVIEW", "confidence": 0.1,
+        }
+    decision, confidence, _path = adjudicate(record, reference_date=reference_date)
     fields = record["fields"]
-    flags = record["flags"]
-    return {
-        "case_id": record["case_id"] or pdf_path.stem,
-        "applicant_name": fields.get("applicant_name") or "unknown",
-        "species_code": fields.get("species_code") or "unknown",
-        "home_world": fields.get("home_world") or "unknown",
-        "visa_class": fields.get("visa_class") or "unknown",
-        "sponsor_id": fields.get("sponsor_id") or "SPN-0000",
-        "arrival_date": fields.get("arrival_date") or "1900-01-01",
-        "declared_purpose": fields.get("declared_purpose") or "unknown",
-        "risk_flags": "|".join(sorted(flags)) if flags else "none",
-        "fee_status": fields.get("fee_status") or "unknown",
-        "adjudication": decision,
-        "confidence": confidence,
-    }
+    out = {"case_id": record["case_id"] or stem}
+    for key, fallback in FALLBACK.items():
+        out[key] = fields.get(key) or fallback
+    out["risk_flags"] = "|".join(record["flags"]) if record["flags"] else "none"
+    out["adjudication"] = decision
+    out["confidence"] = confidence
+    return out
 
 
 def main(input_dir, output_path):
@@ -59,10 +63,20 @@ def main(input_dir, output_path):
     output.parent.mkdir(parents=True, exist_ok=True)
 
     with Pool(WORKERS) as pool:
-        predictions = pool.map(predict_one, pdfs)
+        extracted = pool.map(extract_one, pdfs)
+
+    arrivals = [
+        parse_date(r["fields"].get("arrival_date"))
+        for _, r in extracted if r is not None
+    ]
+    arrivals = sorted(d for d in arrivals if d is not None)
+    # 95th percentile, not max: OCR-garbled dates ("2096-05-03") would
+    # otherwise poison the reference and mark the whole corpus stale.
+    reference_date = arrivals[int(0.95 * (len(arrivals) - 1))] if arrivals else None
 
     with open(output, "w") as f:
-        for pred in predictions:
+        for pdf_path, record in extracted:
+            pred = to_prediction(pdf_path, record, reference_date)
             f.write(json.dumps(pred, sort_keys=True) + "\n")
 
 

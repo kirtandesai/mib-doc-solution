@@ -10,6 +10,9 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 | v0.3 OCR + normalization | 106.00 | 36.72 | 56.91 | 12.37 | 37 | deskew+PSM3+retry cascade; closed-vocab fuzzy snap; unpaid->paid substring bug found+fixed |
 | v0.4 OCR cascade fix + damaged flag panels | 107.09 | 36.97 | 57.57 | 12.55 | 35 | cascade now measures non-boilerplate chars (footer ink OCRs even on washed-out pages); `Observed flags: [RISK PANEL MISSING]` -> flags unknown, not none |
 | v0.5 OCR-as-toolbox | 109.44 | 38.52 | 58.21 | 12.71 | 37 | fuzzy Finding-line recovery from garbled notes (15/15 correct, 280/280 total finding accuracy); fuzzy page-kind + field-label matching; 180-deg rotation attempt; explored & rejected: red-channel stamp OCR (no corpus-wide signal) |
+| v0.6 policy skeleton + robust stale rule | 110.72 | 38.46 | 59.52 | 12.74 | 38 | decision-tree on labels reveals rule structure; stale>180d rule (36/36) with DIP-1 exemption, corpus-derived p95 reference date (max() was poisoned by OCR-garbled future dates); revoked-text rule; illegible-slip derivation |
+| v0.7 fitted path policy | 112.54 | 38.46 | 59.79 | 14.29 | 38 | every rule exit is a named path; per-(path,decision) EV-optimal decision + empirical confidence fit on train (tools/fit_path_policy.py); calibration from honest per-path accuracy |
+| v0.8 MED-3 biohazard-check path | 112.62 | 38.46 | 59.92 | 14.25 | 20 | MED-3 without biometric slip = no biohazard check (manual-grounded); EV resolves it to DENIED; catastrophic false approvals halved |
 
 ## Key dataset facts (train)
 

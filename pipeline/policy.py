@@ -17,6 +17,10 @@ LEARNED_EMBARGO_WORLDS = {"trappist-1e", "eris relay"}
 
 VISA_CLASSES = {"XW-1", "XW-2", "DIP-1", "MED-3", "TRANSIT-7"}
 
+# FIELD_MANUAL.md: applications are stale past 180 days; labels confirm
+# stale non-DIP cases are DENIED (36/36) with DIP-1 exempt (13/16 approved).
+STALE_DAYS = 180
+
 # Closed vocabularies observed across the 1,000 public training labels.
 # Used to snap OCR noise to the nearest known value ("Bamard-c" ->
 # "Barnard-c"). Unseen values that are format-plausible are still accepted

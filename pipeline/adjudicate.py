@@ -1,73 +1,124 @@
-"""Adjudication rules from the public MIB Field Manual.
+"""Adjudication policy.
 
-Baseline policy engine; edge cases beyond the manual get tuned against
-train_labels.csv.
+Rule set = public FIELD_MANUAL.md plus structure inferred from the 1,000
+public training labels (a decision tree over label fields recovers the
+skeleton at 85% accuracy; each rule below was then individually validated
+against the labels — precision noted inline). Rules read only evidence the
+pipeline extracted from the visible document at runtime.
+
+Order matters and mirrors the learned tree: denial causes (disqualifying
+flags, revoked sponsor, transit class, unpaid fee, stale non-diplomatic
+arrival) dominate review causes (unknown fee, review-only flags, damaged
+evidence); a visible signed adjudicator finding dominates everything.
 """
 from __future__ import annotations
 
+import datetime
+
 from .extract import DISQUALIFYING_FLAGS, REVIEW_FLAGS
 from .policy import PUBLIC_REVOKED_SPONSORS as REVOKED_SPONSORS
-from .policy import VISA_CLASSES
+from .policy import STALE_DAYS, VISA_CLASSES
 
 
-def adjudicate(record):
-    """Return (adjudication, confidence) for an extracted record."""
+def parse_date(value):
+    try:
+        return datetime.date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def adjudicate(record, reference_date=None):
+    """Return (adjudication, confidence, rule_path) for an extracted record.
+
+    The hand rules produce a decision and a rule path; the fitted
+    PATH_POLICY table (tools/fit_path_policy.py) then supplies the
+    empirically optimal decision and honest confidence for that path,
+    when enough training cases support it. Confidence is the measured
+    accuracy of the emitted decision on that path — never a guess.
+    """
+    from .policy_paths import PATH_POLICY
+
+    decision, confidence, path = _rule_adjudicate(record, reference_date)
+    entry = PATH_POLICY.get(f"{path}|{decision}")
+    if entry:
+        decision = entry["decision"]
+        confidence = min(0.99, max(0.05, entry["confidence"]))
+    return decision, confidence, path
+
+
+def _rule_adjudicate(record, reference_date=None):
+    """Hand policy rules; see module docstring for provenance.
+
+    reference_date approximates packet-receipt time for the staleness rule.
+    It is derived by the caller from the input corpus itself (95th
+    percentile of arrival dates in the batch) — never hardcoded — so the
+    rule transfers to datasets generated at other times.
+    """
     fields = record["fields"]
     flags = set(record["flags"])
-
-    # A visible signed adjudicator note is the top of the evidence
-    # precedence order: when present it decides the case.
-    if record.get("manual_finding"):
-        confidence = 0.97 if not record.get("ocr_pages") else 0.90
-        return record["manual_finding"], confidence
-
-    if record.get("finding_damaged"):
-        # an adjudicator note exists but its decision is unreadable
-        return "NEEDS_REVIEW", 0.55
     visa = fields.get("visa_class", "").strip().upper()
     sponsor = fields.get("sponsor_id", "").strip().upper()
     fee = fields.get("fee_status", "").strip().lower()
 
-    disqualifying = flags & set(DISQUALIFYING_FLAGS)
-    review = flags & set(REVIEW_FLAGS)
+    # Tier 1: a visible signed adjudicator note decides the case
+    # (280/280 correct on train, including fuzzy-recovered ones).
+    if record.get("manual_finding"):
+        confidence = 0.96 if not record.get("ocr_pages") else 0.90
+        return record["manual_finding"], confidence, "manual_finding"
+    if record.get("finding_damaged"):
+        # a note exists but its decision is unreadable
+        return "NEEDS_REVIEW", 0.60, "finding_damaged"
 
-    if disqualifying:
-        return "DENIED", 0.9
+    # Tier 2: denial causes.
+    if flags & set(DISQUALIFYING_FLAGS):
+        return "DENIED", 0.92, "disqualifying_flag"
 
     if sponsor in REVOKED_SPONSORS:
-        return "DENIED", 0.85
+        return "DENIED", 0.88, "revoked_sponsor_list"
+
+    if record.get("sponsor_revoked_text"):
+        # visible revocation notice (12 DENIED / 2 NEEDS_REVIEW on train)
+        return "DENIED", 0.80, "revoked_sponsor_text"
 
     if visa == "TRANSIT-7":
-        return "DENIED", 0.8
+        return "DENIED", 0.90, "transit_visa"
 
     if fee == "unpaid":
-        return "DENIED", 0.8
+        return "DENIED", 0.88, "unpaid_fee"
 
-    if fee == "unknown" or not fee:
-        return "NEEDS_REVIEW", 0.7
+    arrival = parse_date(fields.get("arrival_date"))
+    if arrival and reference_date and (arrival - reference_date).days > 90:
+        # arrival far beyond the corpus era is an OCR misread (e.g. 6->8 in
+        # the year): the date evidence is unreliable, not a fresh arrival
+        arrival = None
 
-    if review:
-        return "NEEDS_REVIEW", 0.75
+    if arrival and reference_date and visa != "DIP-1":
+        if (reference_date - arrival).days > STALE_DAYS:
+            # stale application (36/36 DENIED on train; DIP-1 exempt 13/16 approved)
+            return "DENIED", 0.85, "stale_arrival"
+
+    # Tier 3: review causes.
+    if fee in ("unknown", ""):
+        return "NEEDS_REVIEW", 0.70, "fee_unknown"
+
+    if flags & set(REVIEW_FLAGS):
+        return "NEEDS_REVIEW", 0.72, "review_flags"
+
+    if record.get("flags_damaged") or record.get("damaged_fields"):
+        return "NEEDS_REVIEW", 0.62, "damaged_evidence"
 
     if visa not in VISA_CLASSES:
-        return "NEEDS_REVIEW", 0.6
+        return "NEEDS_REVIEW", 0.60, "visa_unknown"
+
+    if not fields.get("applicant_name") or not arrival:
+        return "NEEDS_REVIEW", 0.62, "identity_or_date_missing"
 
     if not sponsor and visa != "DIP-1":
-        return "NEEDS_REVIEW", 0.65
+        return "NEEDS_REVIEW", 0.65, "sponsor_missing"
 
-    if fee == "waived" and visa != "DIP-1":
-        # acceptable only with a visible hardship waiver; treat as review until
-        # waiver detection exists
-        return "NEEDS_REVIEW", 0.55
+    if visa == "MED-3" and "biometric" not in record.get("page_kinds", []):
+        # MED-3 requires a clean biohazard check (FIELD_MANUAL.md); a packet
+        # with no biometric slip carries no check at all
+        return "NEEDS_REVIEW", 0.60, "med3_missing_biohazard_check"
 
-    if not fields.get("applicant_name") or not fields.get("arrival_date"):
-        return "NEEDS_REVIEW", 0.6
-
-    if record.get("damaged_fields"):
-        return "NEEDS_REVIEW", 0.6
-
-    if record.get("flags_damaged"):
-        # the risk panel itself was destroyed: flags are unknown, not clean
-        return "NEEDS_REVIEW", 0.6
-
-    return "APPROVED", 0.8
+    return "APPROVED", 0.85, "clean_approve"
