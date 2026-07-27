@@ -43,9 +43,20 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 
 Conclusion: the residual classification gap (~13 pts local) is confirmed unreachable across every readable channel — text layer, OCR variants, page composition, color. The labels there follow generator ground truth absent from the page. Local plateau ~112.7; private scoring excludes unrecoverable fields from the extraction denominator, so the private score is structurally higher.
 
-## Open problems (ranked)
+## Open problems (current, ranked by expected value x confidence)
 
-1. OCR pipeline for scanned pages (deskew + binarize + tesseract) — biggest single lever.
-2. Rules blocked on OCR evidence: stale dates (per-packet receipt date), waivers, revoked-sponsor stamps, biohazard checks.
-3. Decision-theoretic adjudication layer (payoff matrix from evaluator).
-4. Calibration: per-decision-path empirical confidence.
+All four items from the original v0.2 list (OCR pipeline, OCR-blocked rules,
+decision-theory layer, path calibration) are done. What genuinely remains:
+
+| Idea | Est. local jump | Confidence w/o testing | Probe cost |
+|---|---|---|---|
+| Name-cleaning polish (120 wrong-but-nonempty names, OCR noise) | +0.3-0.8 ext | ~60% | low (cache diff) |
+| Year-snapping date correction (probe: ~40% recovery @ ~75% after snap) | +0.2-0.4 ext | ~80% (probed) | already probed |
+| Barcode/QR decoding (registry metadata, tier-6 evidence) | 0-2 ext | ~30% | low (pyzbar on sample) |
+| visa_unknown deep recovery (27 cases, 1.2 pts at stake) | +0.2-0.5 | ~40% | medium |
+| Multi-applicant name selection | 0-0.5 | ~35% | low (prevalence count) |
+| Spatial (word-box) parser fallback | ~0 local; private-risk insurance | n/a | medium |
+| Render-diff visibility check | ~0 local; robustness insurance | n/a | medium |
+
+Historical base rate from the probe campaign: 13 hypotheses tested, ~1 survived
+integration. Estimates above are priors, not results.
