@@ -13,7 +13,9 @@ import re
 
 from .policy import LEARNED_PURPOSES, LEARNED_SPECIES, LEARNED_WORLDS, VISA_CLASSES
 
-SPONSOR_LOOSE_RE = re.compile(r"S[PF]N[-–—.\s]?\s*(\d{4})", re.I)
+SPONSOR_LOOSE_RE = re.compile(r"S[PF][NIH][-–—.\s]?\s*([0-9ZOIlSBG]{4})", re.I)
+SPONSOR_DIGIT_FIXES = str.maketrans({"Z": "2", "O": "0", "I": "1", "l": "1", "S": "5", "B": "8", "G": "6",
+                                     "z": "2", "o": "0", "i": "1", "s": "5", "b": "8", "g": "6"})
 DATE_LOOSE_RE = re.compile(r"(\d{4})[-/.](\d{2})[-/.](\d{2})")
 VISA_LOOSE_RE = re.compile(r"(XW|DIP|MED|TRANSIT)\s?[-–—]?\s?([0-9lIO])", re.I)
 FEE_WORDS = ["paid", "waived", "unpaid", "unknown"]
@@ -53,7 +55,10 @@ def fuzzy_margin(value, vocab, cutoff, margin=0.08):
 
 def clean_sponsor(value):
     m = SPONSOR_LOOSE_RE.search(value or "")
-    return f"SPN-{m.group(1)}" if m else ""
+    if not m:
+        return ""
+    digits = m.group(1).translate(SPONSOR_DIGIT_FIXES)
+    return f"SPN-{digits}" if digits.isdigit() else ""
 
 
 def clean_date(value):
@@ -71,6 +76,9 @@ def clean_date(value):
     return candidate
 
 
+UNIQUE_VISA_PREFIX = {"DIP": "DIP-1", "MED": "MED-3", "TRANSIT": "TRANSIT-7"}
+
+
 def clean_visa(value):
     m = VISA_LOOSE_RE.search(value or "")
     if m:
@@ -78,7 +86,17 @@ def clean_visa(value):
         candidate = f"{m.group(1).upper()}-{digit}"
         if candidate in VISA_CLASSES:
             return candidate
-    return fuzzy(value, VISA_CLASSES, cutoff=0.7) or ""
+        # DIP/MED/TRANSIT each have exactly one class: an unreadable digit
+        # ("MEDS") is still fully determined by the prefix; only XW is
+        # ambiguous
+        prefix_hit = UNIQUE_VISA_PREFIX.get(m.group(1).upper())
+        if prefix_hit:
+            return prefix_hit
+    hit = fuzzy(value, VISA_CLASSES, cutoff=0.7)
+    if hit:
+        return hit
+    word = re.search(r"\b(DIP|MED|TRANSIT)\b", (value or "").upper())
+    return UNIQUE_VISA_PREFIX[word.group(1)] if word else ""
 
 
 def clean_fee(value):
