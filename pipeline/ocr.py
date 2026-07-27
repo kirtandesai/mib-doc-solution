@@ -81,6 +81,28 @@ def useful_chars(text):
     return len(BOILERPLATE_OCR_RE.sub("", text).strip())
 
 
+DOMAIN_WORDS = {
+    "case", "id", "fee", "status", "applicant", "species", "code", "home",
+    "world", "visa", "class", "sponsor", "arrival", "date", "declared",
+    "purpose", "registry", "biometric", "scan", "slip", "form", "intake",
+    "packet", "page", "synthetic", "hiring", "challenge", "document",
+    "manual", "adjudicator", "note", "finding", "reason", "observed",
+    "flags", "attestation", "letter", "extract", "name", "match",
+    "confidence", "amount", "waiver", "planetary", "work", "authorization",
+    "receipt", "paid", "waived", "unpaid", "unknown", "eyes", "only",
+}
+
+
+def word_quality(text):
+    """Count of recognizable document words in OCR output.
+
+    Character count cannot distinguish real text from the gibberish an
+    upside-down page produces ("yb-70-920z" for "2026-04-..") — word
+    recognition can.
+    """
+    return sum(1 for t in re.findall(r"[A-Za-z]{2,}", text) if t.lower() in DOMAIN_WORDS)
+
+
 def ocr_page(page):
     """OCR a page's visible pixels with a fallback cascade.
 
@@ -92,15 +114,17 @@ def ocr_page(page):
     img = preprocess(render_page(page))
     attempts = [
         (img, "--psm 3"),
+        (img.rotate(180), "--psm 3"),  # upside-down scans OCR as gibberish, not silence
         (contrast_stretch(img), "--psm 3"),
         (img, "--psm 6"),
-        (img.rotate(180), "--psm 3"),  # upside-down scans (seen in corpus via OSD)
     ]
     best = ""
     for image, config in attempts:
         text = pytesseract.image_to_string(image, config=config)
-        if useful_chars(text) > useful_chars(best):
+        # rank by recognizable words first — gibberish from a flipped page
+        # can out-char real text but never out-word it
+        if (word_quality(text), useful_chars(text)) > (word_quality(best), useful_chars(best)):
             best = text
-        if useful_chars(best) >= MIN_USEFUL_CHARS:
+        if word_quality(best) >= 6 and useful_chars(best) >= MIN_USEFUL_CHARS:
             break
     return best

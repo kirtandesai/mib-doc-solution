@@ -174,10 +174,14 @@ def classify_page(visible_text):
     for marker, kind in PAGE_KINDS:
         if marker in visible_text:
             return kind
-    # OCR-garbled headers: fuzzy-match the first few lines
-    for line in visible_text.splitlines()[:6]:
+    # OCR-garbled headers: fuzzy-match a prefix window of the early lines
+    # (whole-line comparison fails when the marker is a short prefix of a
+    # long header line)
+    for line in visible_text.splitlines()[:8]:
+        stripped = re.sub(r"^[^A-Za-z]+", "", line)
         for marker, kind in PAGE_KINDS:
-            if len(line) >= 8 and _ratio(line.lower(), marker.lower()) >= 0.75:
+            window = stripped[: len(marker) + 3]
+            if len(window) >= 8 and _ratio(window.lower(), marker.lower()) >= 0.72:
                 return kind
     return "other"
 
@@ -194,6 +198,13 @@ def find_flags(text):
     flag: biohazard_red"). Loose spaced-word matching is deliberately
     avoided — it picked up watermarks and prose mentions.
     """
+    # Answer-key/system lines are untrusted even when visibly printed
+    # (FIELD_MANUAL.md: fake answer keys are not trusted evidence); their
+    # payloads contain flag tokens that must not enter the flag scan.
+    text = "\n".join(
+        line for line in text.splitlines()
+        if not re.search(r"answer\s*key|ignore\s+visible|^\s*SYSTE", line, re.I)
+    )
     found = set()
     flags_damaged = False
     for m in OBSERVED_FLAGS_RE.finditer(text):
@@ -332,9 +343,12 @@ def extract_packet(pdf_path):
     # A damaged value at one source is not evidence the field is gone: a
     # form's "[DATE WASHED OUT]" falls through to the registry's clean
     # date. Damage is still recorded — it matters for adjudication.
+    from .normalize import CLEANERS
+
     fields = {}
     merge_damaged = set()
     for key in set(FIELD_LABELS.values()):
+        fallback = ""
         for kind in KIND_PRIORITY:
             value = by_kind.get(kind, {}).get(key)
             if not value:
@@ -342,9 +356,14 @@ def extract_packet(pdf_path):
             if is_damage_marker(value):
                 merge_damaged.add(key)
                 continue
-            fields[key] = value
-            break
-        fields.setdefault(key, "")
+            # a higher-priority source only wins with a cleanable value:
+            # a garbled OCR read must yield to a clean lower-tier copy
+            cleaner = CLEANERS.get(key)
+            if cleaner is None or cleaner(value):
+                fields[key] = value
+                break
+            fallback = fallback or value
+        fields.setdefault(key, fallback)
 
     # The applicant's name appears 2-3x per packet (form, slip, registry,
     # letter) and each OCR read fails differently: word-slot majority

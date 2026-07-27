@@ -15,6 +15,7 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 | v0.8 MED-3 biohazard-check path | 112.62 | 38.46 | 59.92 | 14.25 | 20 | MED-3 without biometric slip = no biohazard check (manual-grounded); EV resolves it to DENIED; catastrophic false approvals halved |
 | v0.9 page-grind fixes | 112.87 | 38.51 | 60.15 | 14.21 | 23 | damage-marker fall-through (form '[DATE WASHED OUT]' no longer hides registry's readable date); structural bracket-marker detection ('[NAME CUT OUT]' leaked as a name); EV margin actually enforced |
 | v1.0 name voting + fit idempotence | 113.44 | 38.75 | 60.31 | 14.37 | 23 | cross-source word-slot majority voting for names, anchored to form identity (46 fixes / 1 break); fixed fit self-reference (fit observed post-override decisions, causing drift between refits) |
+| v1.1 read-every-page batch | 113.46 | 38.81 | 60.26 | 14.38 | 22 | page inventory found 1,110 unclassifiable pages (27%): word-quality OCR gate (flipped pages out-char but never out-word real text); prefix-window page-kind matching; visible answer-key quarantine for flags; cleanable-value merge (garbled high-priority source yields to clean lower-tier copy) |
 
 ## Key dataset facts (train)
 
