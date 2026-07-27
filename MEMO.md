@@ -53,7 +53,7 @@ expected evaluator points under the published payoff matrix, and emits the
 path's measured accuracy as its confidence — calibration is honest by
 construction (`clean_approve` says 0.61 because it is 61% right). The −4
 false-approval asymmetry is treated as the operational risk statement it
-is: 20/1000 catastrophic false approvals, achieved by evidence rules, not
+is: 22/1000 catastrophic false approvals, achieved by evidence rules, not
 blanket hedging. All label-derived knowledge lives in `policy.py` /
 `policy_paths.py` with documented supporting evidence — policy-level
 generalizations only, nothing keyed to a case, file, or dataset date.
