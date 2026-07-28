@@ -105,6 +105,38 @@ python3 tools/fit_path_policy.py <train_pdf_dir> <train_labels_csv>
 
 ## License and attribution
 
+- The code in this repository is released under the **MIT License** (LICENSE).
+- Runtime dependency note: [PyMuPDF](https://github.com/pymupdf/PyMuPDF) is
+  AGPL-3.0 and is installed via pip at image build time (not vendored here);
+  distribution of the built Docker image is therefore subject to AGPL terms,
+  which this fully public source repository satisfies. Other runtime
+  dependencies: Tesseract OCR and pytesseract (Apache-2.0), Pillow (HPND),
+  NumPy (BSD).
+- `Dockerfile` and `run.sh` are derived from the MIT-licensed templates in the
+  [8090-inc/mib-doc-challenge](https://github.com/8090-inc/mib-doc-challenge)
+  repository (`Dockerfile.template`, `run.sh.template`, `examples/offline_baseline/`).
+- Policy knowledge in `pipeline/policy.py` is either quoted from the public
+  `FIELD_MANUAL.md` or inferred from the public training labels, as the
+  challenge invites. Nothing is keyed to specific case IDs or files.
+
+## Score locally
+
+From the challenge repository checkout (with `data/` downloaded):
+
+```bash
+python3 scripts/evaluate.py \
+  --truth data/train_labels.csv \
+  --submission /path/to/out/predictions.jsonl
+```
+
+To regenerate the fitted decision table after pipeline changes:
+
+```bash
+python3 tools/fit_path_policy.py <train_pdf_dir> <train_labels_csv>
+```
+
+## License and attribution
+
 - This repository is licensed **AGPL-3.0** (required for compatibility with the
   [PyMuPDF](https://github.com/pymupdf/PyMuPDF) dependency, which is AGPL-3.0).
 - `Dockerfile` and `run.sh` are derived from the MIT-licensed templates in the
