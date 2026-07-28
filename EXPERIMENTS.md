@@ -26,6 +26,7 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 | v1.9 bold-ink native-image recovery (user-observed) | 117.30 | 40.62 | 61.97 | 14.71 | 22 | ink-bloated scans: page-render compositing fuses bold strokes into blobs; OCRing the embedded image at native resolution, 2x upscaled + MaxFilter(3) thinning, recovers the text (specimen went footer-only -> 5 fields); quality-gated to weak pages |
 | v2.0 wide deskew (user-observed crooked scans) | 117.32 | 40.55 | 61.86 | 14.91 | 23 | skew census: ~2% of scan pages tilt beyond the old ±6° sweep (to ~20°); range widened to ±20° — train-neutral, private-set insurance for unknown scanner-tilt distributions |
 | v2.1 learned revoked pool + DIP-1 exemption (blind review) | 120.22 | 40.55 | 64.33 | 15.34 | 14 | revoked sponsors are corpus-detectable by frequency (recur 13-20x train / 74-105x validation vs <=5 legit; detector 6/6); DIP-1 exempt per manual + 0/24 evidence; revoked path purity 0.68 -> 0.96; false approvals 22 -> 14 |
+| v2.2 OCR quality-gate + rotation fixes (blind review) | 121.36 | 41.01 | 64.71 | 15.64 | 15 | footer words were inside DOMAIN_WORDS so a legible footer alone tripped the cascade early-exit (unit-asserted fixed); 90/270 rotation attempts added — sampled 7/113 scan pages were fully readable only when rotated |
 
 ## Key dataset facts (train)
 

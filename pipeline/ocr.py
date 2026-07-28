@@ -85,7 +85,6 @@ DOMAIN_WORDS = {
     "case", "id", "fee", "status", "applicant", "species", "code", "home",
     "world", "visa", "class", "sponsor", "arrival", "date", "declared",
     "purpose", "registry", "biometric", "scan", "slip", "form", "intake",
-    "packet", "page", "synthetic", "hiring", "challenge", "document",
     "manual", "adjudicator", "note", "finding", "reason", "observed",
     "flags", "attestation", "letter", "extract", "name", "match",
     "confidence", "amount", "waiver", "planetary", "work", "authorization",
@@ -115,6 +114,8 @@ def ocr_page(page):
     attempts = [
         (img, "--psm 3"),
         (img.rotate(180), "--psm 3"),  # upside-down scans OCR as gibberish, not silence
+        (img.rotate(90, expand=True), "--psm 3"),   # sideways scans
+        (img.rotate(270, expand=True), "--psm 3"),
         (contrast_stretch(img), "--psm 3"),
         (img, "--psm 6"),
     ]
