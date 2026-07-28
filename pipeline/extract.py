@@ -523,6 +523,16 @@ def extract_packet(pdf_path):
         bio.get("applicant_name") or bio.get("species_code")
     ):
         flags = sorted(set(flags) | {"illegible_biometrics"})
+    # Cross-source identity check, native-text packets only (OCR garble
+    # would trip a naive comparison): a form naming a different applicant
+    # than the registry is an identity conflict — 7/7 precision on train.
+    if not any(p["ocr_used"] for p in pages):
+        form_name = by_kind.get("intake_form", {}).get("applicant_name", "")
+        reg_name = by_kind.get("registry", {}).get("applicant_name", "")
+        if (form_name and reg_name and not is_damage_marker(form_name)
+                and not is_damage_marker(reg_name)
+                and _ratio(form_name.lower(), reg_name.lower()) < 0.55):
+            flags = sorted(set(flags) | {"identity_conflict"})
     flags = apply_policy_flags(fields, flags)
     sponsor_revoked_text = bool(re.search(r"revok", visible_text, re.I))
 

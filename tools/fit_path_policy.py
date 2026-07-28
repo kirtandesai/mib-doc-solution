@@ -99,6 +99,12 @@ def main(train_dir, labels_csv):
         # realized accuracy for every path with any support at all
         if n < MIN_CASES or (best != rule_decision and ev[best] - ev[rule_decision] < EV_MARGIN):
             best = rule_decision
+        # never flip a hedge INTO approval while the bucket carries material
+        # denial mass: a false approval is the catastrophic outcome (-4,
+        # tie-breaker) and a marginal EV edge does not justify manufacturing
+        # them from a 30%-denied bucket
+        if best == "APPROVED" and rule_decision != "APPROVED" and probs["DENIED"] > 0.10:
+            best = rule_decision
         lam = n / (n + 10)
         conf = round(lam * probs[best] + (1 - lam) * 0.5, 3)
         print(f"{rule_path:26} n={n:4} dist={dict(dist)} EV={ {k: round(v,2) for k,v in ev.items()} } -> {best} conf={conf}")

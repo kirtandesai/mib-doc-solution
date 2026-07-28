@@ -5,7 +5,7 @@ Each entry: 'rule path|rule decision' -> EV-best decision, empirical accuracy, n
 """
 
 PATH_POLICY = {
-    "clean_approve|APPROVED": {"decision": "APPROVED", "confidence": 0.657, "n": 159, "ev": 5.195, "ev_margin": 0.3},
+    "clean_approve|APPROVED": {"decision": "APPROVED", "confidence": 0.681, "n": 153, "ev": 5.359, "ev_margin": 0.3},
     "damaged_evidence|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.353, "n": 7, "ev": 2.857, "ev_margin": 0.3},
     "disqualifying_flag|DENIED": {"decision": "DENIED", "confidence": 0.942, "n": 76, "ev": 8.0, "ev_margin": 0.3},
     "fee_unknown|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.448, "n": 191, "ev": 4.67, "ev_margin": 0.3},
@@ -14,11 +14,11 @@ PATH_POLICY = {
     "manual_finding|APPROVED": {"decision": "APPROVED", "confidence": 0.932, "n": 64, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|DENIED": {"decision": "DENIED", "confidence": 0.966, "n": 135, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.958, "n": 108, "ev": 8.0, "ev_margin": 0.3},
-    "med3_missing_biohazard_check|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.25, "n": 38, "ev": 3.105, "ev_margin": 0.3},
+    "med3_missing_biohazard_check|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.234, "n": 37, "ev": 2.973, "ev_margin": 0.3},
     "reason_finding|APPROVED": {"decision": "APPROVED", "confidence": 0.667, "n": 5, "ev": 8.0, "ev_margin": 0.3},
     "reason_finding|DENIED": {"decision": "DENIED", "confidence": 0.815, "n": 17, "ev": 8.0, "ev_margin": 0.3},
     "reason_finding|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.722, "n": 8, "ev": 8.0, "ev_margin": 0.3},
-    "review_flags|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.757, "n": 27, "ev": 7.111, "ev_margin": 0.3},
+    "review_flags|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.795, "n": 34, "ev": 7.294, "ev_margin": 0.3},
     "revoked_sponsor_list|DENIED": {"decision": "DENIED", "confidence": 0.883, "n": 50, "ev": 7.68, "ev_margin": 0.3},
     "sponsor_missing|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.429, "n": 4, "ev": 3.5, "ev_margin": 0.3},
     "stale_arrival|DENIED": {"decision": "DENIED", "confidence": 0.806, "n": 21, "ev": 7.667, "ev_margin": 0.3},
