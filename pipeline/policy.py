@@ -63,3 +63,12 @@ LEARNED_PURPOSES = [
     "medical consult", "reactor maintenance", "research", "transit",
     "translation", "xenobotany",
 ]
+
+
+# Applicant-name morphology, verified on train: exactly 144 distinct name
+# words = 12 prefixes x 12 suffixes, fully saturated (144/144 combinations
+# appear). Closed AND complete, so snapping cannot be beaten by an unseen
+# name; even novel private-set combinations decompose into these morphemes.
+NAME_PREFIXES = ["Ari", "Ixo", "Lu", "Mira", "Nex", "Ori", "Qor", "Sol", "Tek", "Vee", "Xan", "Za"]
+NAME_SUFFIXES = ["dane", "ix", "kesh", "mora", "nax", "quell", "rix", "tari", "ul", "vara", "voss", "zarn"]
+NAME_WORDS = [p + s for p in NAME_PREFIXES for s in NAME_SUFFIXES]

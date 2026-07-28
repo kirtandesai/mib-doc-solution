@@ -7,8 +7,8 @@ Each entry: 'rule path|rule decision' -> EV-best decision, empirical accuracy, n
 PATH_POLICY = {
     "clean_approve|APPROVED": {"decision": "APPROVED", "confidence": 0.667, "n": 159, "ev": 5.195, "ev_margin": 0.3},
     "disqualifying_flag|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 76, "ev": 8.0, "ev_margin": 0.3},
-    "fee_unknown|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.44, "n": 193, "ev": 4.642, "ev_margin": 0.3},
-    "identity_or_date_missing|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.25, "n": 12, "ev": 3.5, "ev_margin": 0.3},
+    "fee_unknown|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.443, "n": 192, "ev": 4.656, "ev_margin": 0.3},
+    "identity_or_date_missing|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.308, "n": 13, "ev": 3.846, "ev_margin": 0.3},
     "manual_finding|APPROVED": {"decision": "APPROVED", "confidence": 1.0, "n": 64, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 135, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 1.0, "n": 108, "ev": 8.0, "ev_margin": 0.3},
@@ -17,6 +17,6 @@ PATH_POLICY = {
     "review_flags|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.852, "n": 27, "ev": 7.111, "ev_margin": 0.3},
     "revoked_sponsor_list|DENIED": {"decision": "DENIED", "confidence": 0.96, "n": 50, "ev": 7.68, "ev_margin": 0.3},
     "stale_arrival|DENIED": {"decision": "DENIED", "confidence": 0.952, "n": 21, "ev": 7.667, "ev_margin": 0.3},
-    "transit_visa|DENIED": {"decision": "DENIED", "confidence": 0.967, "n": 30, "ev": 7.767, "ev_margin": 0.3},
+    "transit_visa|DENIED": {"decision": "DENIED", "confidence": 0.968, "n": 31, "ev": 7.774, "ev_margin": 0.3},
     "unpaid_fee|DENIED": {"decision": "DENIED", "confidence": 0.935, "n": 31, "ev": 7.516, "ev_margin": 0.3},
 }

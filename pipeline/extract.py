@@ -64,6 +64,12 @@ KIND_PRIORITY = ["intake_form", "biometric", "sponsor_letter", "registry", "fee_
 # degradation better than the form's field box).
 FIELD_KIND_PRIORITY = {
     "sponsor_id": ["sponsor_letter", "intake_form", "biometric", "registry", "fee_receipt", "other"],
+    # per-source name accuracy on train: registry .858, biometric .814,
+    # form .776, letter .435 (blind review; form-vs-unanimous head-to-head 2:56)
+    "applicant_name": ["registry", "biometric", "intake_form", "sponsor_letter", "fee_receipt", "other"],
+    # letter states the visa it sponsors; letter-vs-form conflicts are
+    # letter-right 12/12 on train (blind review)
+    "visa_class": ["sponsor_letter", "intake_form", "biometric", "registry", "fee_receipt", "other"],
 }
 ATTESTS_SPONSOR_RE = re.compile(r"Sponsor\s+(SPN[-.\s]?\d{4})\s+attests", re.I)
 ATTESTS_PURPOSE_RE = re.compile(r"expected\s+on\s+Earth\s+for\s+([a-z][a-z ]{2,30}?)[.\n]", re.I)
@@ -336,14 +342,6 @@ def vote_name(by_kind, visible_text):
     if not candidates:
         return ""
 
-    anchor = by_kind.get("intake_form", {}).get("applicant_name", "")
-    if anchor and not is_damage_marker(anchor):
-        anchor_key = " ".join(_name_words(anchor))
-        candidates = [
-            c for c in candidates
-            if _ratio(" ".join(_name_words(c)).lower(), anchor_key.lower()) >= 0.45
-        ] or [anchor]
-
     words = [_name_words(c) for c in candidates if _name_words(c)]
     if not words:
         return ""
@@ -362,7 +360,9 @@ def vote_name(by_kind, visible_text):
             else:
                 groups.append([variant])
         out.append(collections.Counter(max(groups, key=len)).most_common(1)[0][0])
-    return " ".join(out)
+    from .normalize import snap_name
+
+    return snap_name(" ".join(out))
 
 
 def parse_corrections(text):

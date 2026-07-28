@@ -207,3 +207,30 @@ CLEANERS = {
 
 def clean_fields(fields):
     return {key: CLEANERS[key](value) if key in CLEANERS else value for key, value in fields.items()}
+
+
+# OCR ligature confusions observed on names: ri<->n, rn<->m, l<->i.
+# Canonicalize both sides before comparing so the systematic errors
+# collapse instead of counting as distance.
+def _name_canon(w):
+    return w.lower().replace("rn", "m").replace("ri", "n").replace("l", "i")
+
+
+def snap_name_word(word):
+    """Snap one name word to the closed 144-word vocabulary, margin-gated."""
+    from .policy import NAME_WORDS
+
+    w = _name_canon(word)
+    scored = sorted(
+        ((difflib.SequenceMatcher(None, w, _name_canon(v)).ratio(), v) for v in NAME_WORDS),
+        reverse=True,
+    )
+    (best, hit), (second, _) = scored[0], scored[1]
+    if best >= 0.62 and best - second >= 0.08:
+        return hit
+    return word
+
+
+def snap_name(name):
+    words = [w for w in re.findall(r"[A-Za-z']+", name or "") if len(w) >= 2]
+    return " ".join(snap_name_word(w) for w in words) if 1 < len(words) <= 4 else (name or "")
