@@ -1,6 +1,6 @@
 # Technical Memo — MIB Doc Challenge
 
-**Solution repository:** (public repo link) · **Local train score: 124.0/150**
+**Solution repository:** https://github.com/kirtandesai/mib-doc-solution · **Local train score: 124.0/150**
 (extraction 43.0/50, classification 65.2/80, calibration 15.8/20, 15
 catastrophic false approvals in 1,000 cases, 0 missing cases, well inside
 the 6 s/PDF runtime budget on 4 vCPU).
