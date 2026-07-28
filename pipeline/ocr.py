@@ -127,4 +127,35 @@ def ocr_page(page):
             best = text
         if word_quality(best) >= 6 and useful_chars(best) >= MIN_USEFUL_CHARS:
             break
+    if word_quality(best) < 8:
+        # ink-bloated scans: the composited page render fuses bold strokes
+        # into blobs; the embedded image at native resolution, upscaled 2x
+        # and mildly eroded (MaxFilter thins dark strokes), stays readable
+        for text in native_image_attempts(page):
+            if (word_quality(text), useful_chars(text)) > (word_quality(best), useful_chars(best)):
+                best = text
     return best
+
+
+def native_image_attempts(page):
+    """OCR the page's largest embedded image at native resolution."""
+    import io
+
+    from PIL import ImageFilter
+
+    images = page.get_images()
+    if not images:
+        return
+    xref = max(images, key=lambda im: im[2] * im[3])[0]
+    try:
+        info = page.parent.extract_image(xref)
+        img = Image.open(io.BytesIO(info["image"])).convert("L")
+    except Exception:
+        return
+    if img.width < 400 or img.height < 400:
+        return
+    img = preprocess(img)
+    big = img.resize((img.width * 2, img.height * 2))
+    thinned = big.filter(ImageFilter.MaxFilter(3))
+    for image, config in ((thinned, "--psm 3"), (thinned, "--psm 6")):
+        yield pytesseract.image_to_string(image, config=config)
