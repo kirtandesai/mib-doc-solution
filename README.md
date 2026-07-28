@@ -4,9 +4,9 @@ Offline document-processing pipeline for the [MIB Doc Challenge](https://github.
 extracts applicant records from adversarial PDF case packets and adjudicates
 each case as `APPROVED`, `DENIED`, or `NEEDS_REVIEW`.
 
-**Train score (official evaluator): 117.1/150** — extraction 40.5/50,
-classification 61.8/80, calibration 14.8/20, 22 catastrophic false approvals
-in 1,000 cases, 0 missing cases, ~0.3 s/PDF on 4 vCPU (budget: 6 s/PDF).
+**Train score (official evaluator): 124.0/150** — extraction 43.0/50,
+classification 65.2/80, calibration 15.8/20, 15 catastrophic false approvals
+in 1,000 cases, 0 missing cases, ~1.1 s/PDF on 4 vCPU (budget: 6 s/PDF).
 
 ## Design
 
@@ -115,35 +115,6 @@ python3 tools/fit_path_policy.py <train_pdf_dir> <train_labels_csv>
 - `Dockerfile` and `run.sh` are derived from the MIT-licensed templates in the
   [8090-inc/mib-doc-challenge](https://github.com/8090-inc/mib-doc-challenge)
   repository (`Dockerfile.template`, `run.sh.template`, `examples/offline_baseline/`).
-- Policy knowledge in `pipeline/policy.py` is either quoted from the public
-  `FIELD_MANUAL.md` or inferred from the public training labels, as the
-  challenge invites. Nothing is keyed to specific case IDs or files.
-
-## Score locally
-
-From the challenge repository checkout (with `data/` downloaded):
-
-```bash
-python3 scripts/evaluate.py \
-  --truth data/train_labels.csv \
-  --submission /path/to/out/predictions.jsonl
-```
-
-To regenerate the fitted decision table after pipeline changes:
-
-```bash
-python3 tools/fit_path_policy.py <train_pdf_dir> <train_labels_csv>
-```
-
-## License and attribution
-
-- This repository is licensed **AGPL-3.0** (required for compatibility with the
-  [PyMuPDF](https://github.com/pymupdf/PyMuPDF) dependency, which is AGPL-3.0).
-- `Dockerfile` and `run.sh` are derived from the MIT-licensed templates in the
-  [8090-inc/mib-doc-challenge](https://github.com/8090-inc/mib-doc-challenge)
-  repository (`Dockerfile.template`, `run.sh.template`, `examples/offline_baseline/`).
-- Other runtime dependencies: Tesseract OCR and pytesseract (Apache-2.0),
-  Pillow (HPND), NumPy (BSD).
 - Policy knowledge in `pipeline/policy.py` is either quoted from the public
   `FIELD_MANUAL.md` or inferred from the public training labels, as the
   challenge invites. Nothing is keyed to specific case IDs or files.
