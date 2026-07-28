@@ -1,9 +1,9 @@
 # Technical Memo — MIB Doc Challenge
 
-**Solution repository:** (public repo link) · **Local train score: 117.1/150**
-(extraction 40.5/50, classification 61.8/80, calibration 14.8/20, 22
-catastrophic false approvals in 1,000 cases, 0 missing cases, ~0.3 s/PDF on
-4 vCPU — 20× inside the runtime budget).
+**Solution repository:** (public repo link) · **Local train score: 124.0/150**
+(extraction 43.0/50, classification 65.2/80, calibration 15.8/20, 15
+catastrophic false approvals in 1,000 cases, 0 missing cases, well inside
+the 6 s/PDF runtime budget on 4 vCPU).
 
 ## Approach
 
@@ -49,11 +49,14 @@ behaves exactly like `paid`). The staleness reference derives from the
 input corpus itself (95th percentile of arrivals; `max()` was poisoned by
 OCR-garbled years). Every adjudication exits through a named rule path; a
 fitted table maps each (path, decision) to the decision maximizing
-expected evaluator points under the published payoff matrix, and emits the
-path's measured accuracy as its confidence — calibration is honest by
-construction (`clean_approve` says 0.61 because it is 61% right). The −4
+expected evaluator points under the published payoff matrix — subordinate
+to an operational-risk cap: no hedge may flip into APPROVED while its
+bucket carries >10% denied mass (pure EV argmax once manufactured 11 false
+approvals for a 0.15-point edge; the cap reversed it and scored higher via
+calibration). Confidence is the path's measured accuracy, shrunk on small
+buckets — calibration is honest by construction. The −4
 false-approval asymmetry is treated as the operational risk statement it
-is: 22/1000 catastrophic false approvals, achieved by evidence rules, not
+is: 15/1000 catastrophic false approvals, achieved by evidence rules, not
 blanket hedging. All label-derived knowledge lives in `policy.py` /
 `policy_paths.py` with documented supporting evidence — policy-level
 generalizations only, nothing keyed to a case, file, or dataset date.
@@ -90,6 +93,35 @@ Known imperfections are documented rather than hidden: 15 phantom
 against its true positives), and review-only flags grounded outside
 visible evidence (`memory_tampering`, most `sponsor_mismatch`) are
 unrecoverable by design.
+
+## Blind-review experiment
+
+After iterating in one context for days, we spawned three fresh-context
+reviewer agents with no access to our conclusions — only the code, the
+failing documents, and truth — and asked open-endedly for everything they
+would change. In one day this yielded +6.6 points and three confirmed
+bugs our in-context iteration had missed: a corpus-learnable revoked-
+sponsor pool with a DIP-1 exemption (frequency anomaly, detector 6/6;
++2.9), footer words inside the OCR quality gate plus missing 90°/270°
+rotations (+1.1), the applicant-name vocabulary being a closed, saturated
+12×12 morpheme grammar (+0.5), letter-over-form visa precedence (12/12),
+and a page-order-dependent merge bug (now covered by a shuffle regression
+test). Their negative findings independently reproduced our earlier
+rejections without contamination.
+
+## Disclosed design choices
+
+Two choices a reviewer should see explicitly. (1) *Reported-field
+fallbacks:* when a field is unreadable, the output reports the input
+batch's modal value; the adjudicator runs on the evidence record and
+provably never consumes imputed values (decision outputs bit-identical in
+the ablation). Wrong reported fields score identically to placeholders by
+evaluator design; decisions rest on evidence only. (2) *The declined
+answer-key exploit:* the hidden injections' fields are 90–98% accurate
+(the poison is a fixed decoy record; decoy-filtered fields are near-exact)
+while their adjudication is wrong 188/188. We measured all of this and use
+none of it — not even the "always-wrong" inversion — because hidden
+content is not evidence and the private set controls that channel.
 
 ## With another week
 

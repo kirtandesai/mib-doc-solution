@@ -201,6 +201,22 @@ fee_unknown hedge EV nearly equals clean_approve EV, so moving cases
 gains nothing); revoked-list corroboration (traded 5 false denials for 6
 lost true denials).
 
+## Phase 5 — Blind review harvest (→ 123.96)
+
+Three fresh-context reviewer agents (no access to our conclusions) audited
+code + failing documents + truth. Shipped from their reports, each as a
+measured cycle: learned revoked-sponsor pool + DIP-1 exemption (+2.90,
+false approvals 22→14); OCR quality-gate and rotation bugs (+1.14); name
+morpheme vocabulary (12×12, saturated) with de-anchored voting and visa
+letter-precedence (+0.46); fee recovery trio (+0.03); universal shrunk
+confidence calibration (neutral, principled); corpus-mode reported
+fallbacks (+1.48, user-approved, decision-isolated); same-kind clobber fix
+with page-order regression test; native-gated identity-conflict derivation
+(7/7) plus a fitter guard capping approval flips at 10% bucket denied-mass
+(+0.62 net, false approvals restored to 15). Declined jointly with all
+three reviewers: every use of injected answer-key content. Deferred:
+field-signature page classification (structural, too close to freeze).
+
 ## Current state
 
 117.09/150 local: extraction 40.50/50, classification 61.84/80, calibration 14.75/20, 22 catastrophic false approvals, 0 missing cases, ~0.3 s/PDF (20× inside budget). Private scoring excludes designed-unrecoverable fields from the
