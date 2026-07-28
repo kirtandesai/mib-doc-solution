@@ -53,7 +53,30 @@ def learn_revoked_sponsors(extracted):
     return {s for s, c in counts.items() if c >= threshold}
 
 
-def to_prediction(pdf_path, record, reference_date, revoked=None):
+def learn_field_modes(extracted):
+    """Most common successfully-extracted value per field across the batch.
+
+    Used only as the reported fallback when a field is unreadable: the
+    adjudicator never sees imputed values (it runs on the evidence record),
+    and a wrong reported field scores the same as a placeholder. Names are
+    excluded (near-unique, no meaningful mode).
+    """
+    from collections import Counter
+
+    modes = {}
+    for key in FALLBACK:
+        if key == "applicant_name":
+            continue
+        counts = Counter(
+            r["fields"].get(key) for _, r in extracted
+            if r is not None and r["fields"].get(key)
+        )
+        if counts:
+            modes[key] = counts.most_common(1)[0][0]
+    return modes
+
+
+def to_prediction(pdf_path, record, reference_date, revoked=None, modes=None):
     stem = Path(pdf_path).stem
     if record is None:
         return {
@@ -64,7 +87,7 @@ def to_prediction(pdf_path, record, reference_date, revoked=None):
     fields = record["fields"]
     out = {"case_id": record["case_id"] or stem}
     for key, fallback in FALLBACK.items():
-        out[key] = fields.get(key) or fallback
+        out[key] = fields.get(key) or (modes or {}).get(key) or fallback
     out["risk_flags"] = "|".join(record["flags"]) if record["flags"] else "none"
     out["adjudication"] = decision
     out["confidence"] = confidence
@@ -98,10 +121,11 @@ def main(input_dir, output_path):
                 )
 
     revoked = learn_revoked_sponsors(extracted)
+    modes = learn_field_modes(extracted)
 
     with open(output, "w") as f:
         for pdf_path, record in extracted:
-            pred = to_prediction(pdf_path, record, reference_date, revoked=revoked)
+            pred = to_prediction(pdf_path, record, reference_date, revoked=revoked, modes=modes)
             f.write(json.dumps(pred, sort_keys=True) + "\n")
 
 

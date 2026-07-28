@@ -28,6 +28,7 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 | v2.1 learned revoked pool + DIP-1 exemption (blind review) | 120.22 | 40.55 | 64.33 | 15.34 | 14 | revoked sponsors are corpus-detectable by frequency (recur 13-20x train / 74-105x validation vs <=5 legit; detector 6/6); DIP-1 exempt per manual + 0/24 evidence; revoked path purity 0.68 -> 0.96; false approvals 22 -> 14 |
 | v2.2 OCR quality-gate + rotation fixes (blind review) | 121.36 | 41.01 | 64.71 | 15.64 | 15 | footer words were inside DOMAIN_WORDS so a legible footer alone tripped the cascade early-exit (unit-asserted fixed); 90/270 rotation attempts added — sampled 7/113 scan pages were fully readable only when rotated |
 | v2.3 name vocabulary + de-anchored voting + visa letter-priority (blind review) | 121.82 | 41.42 | 64.77 | 15.64 | 15 | names are a closed 12x12=144 morpheme vocabulary (verified saturated) — margin-gated snapping with ri<->n/rn<->m canonicalization; anchor filter removed (it inverted a 56:2 majority; per-source accuracy registry .858 > biometric .814 > form .776); letter wins visa conflicts 12/12 |
+| v2.5 corpus-mode reported fallbacks (blind review, user-approved) | 123.33 | 42.93 | 64.77 | 15.63 | 15 | unreadable reported fields fall back to the batch's own modal values; adjudicator provably never consumes them (classification/calibration/FA bit-identical); disclosed in memo |
 
 ## Key dataset facts (train)
 
