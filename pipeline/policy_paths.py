@@ -7,7 +7,7 @@ Each entry: 'rule path|rule decision' -> EV-best decision, empirical accuracy, n
 PATH_POLICY = {
     "clean_approve|APPROVED": {"decision": "APPROVED", "confidence": 0.667, "n": 159, "ev": 5.195, "ev_margin": 0.3},
     "disqualifying_flag|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 76, "ev": 8.0, "ev_margin": 0.3},
-    "fee_unknown|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.443, "n": 192, "ev": 4.656, "ev_margin": 0.3},
+    "fee_unknown|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.445, "n": 191, "ev": 4.67, "ev_margin": 0.3},
     "identity_or_date_missing|NEEDS_REVIEW": {"decision": "NEEDS_REVIEW", "confidence": 0.308, "n": 13, "ev": 3.846, "ev_margin": 0.3},
     "manual_finding|APPROVED": {"decision": "APPROVED", "confidence": 1.0, "n": 64, "ev": 8.0, "ev_margin": 0.3},
     "manual_finding|DENIED": {"decision": "DENIED", "confidence": 1.0, "n": 135, "ev": 8.0, "ev_margin": 0.3},

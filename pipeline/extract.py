@@ -474,6 +474,20 @@ def extract_packet(pdf_path):
     corrections = parse_corrections(visible_text)
     fields.update(corrections)
 
+    # Tier-1 fee evidence beyond the receipt: adjudicator Reason templates
+    # state the fee (12/12 on train), and a non-N/A Waiver Code means
+    # waived (106/106) even when the Fee Status row is obscured.
+    if not fields.get("fee_status"):
+        reason_l = re.sub(r"[^a-z ]", "", visible_text.lower())
+        for tmpl, fee_val in (("mandatory fee unpaid", "unpaid"), ("fee status unknown", "unknown")):
+            if tmpl in reason_l:
+                fields["fee_status"] = fee_val
+                break
+    if not fields.get("fee_status"):
+        wc = re.search(r"Waiver Code[:\s]+([A-Z][A-Z0-9-]{2,14})", visible_text)
+        if wc and wc.group(1).upper() not in ("N/A", "NA", "NIA") and not is_damage_marker(wc.group(1)):
+            fields["fee_status"] = "waived"
+
     finding = FINDING_RE.search(visible_text)
     reason = REASON_RE.search(visible_text)
     finding_value, finding_damaged = (finding.group(1), False) if finding else fuzzy_finding(visible_text.splitlines())

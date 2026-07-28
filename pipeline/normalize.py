@@ -107,7 +107,15 @@ def clean_fee(value):
     if m:
         return m.group(1)
     hit = fuzzy(lowered.split()[0] if lowered.split() else "", FEE_WORDS, cutoff=0.75)
-    return hit or ""
+    if hit:
+        return hit
+    # margin-gated recovery for garbled values ("unpud" -> unpaid at 0.73
+    # with 0.28 margin), same machinery as every other closed-vocab field
+    for token in re.findall(r"[a-z]{3,8}", lowered):
+        m2 = fuzzy_margin(token, FEE_WORDS, cutoff=0.62)
+        if m2:
+            return m2
+    return ""
 
 
 def clean_species(value):
