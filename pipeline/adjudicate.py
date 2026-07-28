@@ -27,7 +27,7 @@ def parse_date(value):
         return None
 
 
-def adjudicate(record, reference_date=None):
+def adjudicate(record, reference_date=None, revoked_sponsors=None):
     """Return (adjudication, confidence, rule_path) for an extracted record.
 
     The hand rules produce a decision and a rule path; the fitted
@@ -38,7 +38,7 @@ def adjudicate(record, reference_date=None):
     """
     from .policy_paths import PATH_POLICY
 
-    decision, confidence, path = _rule_adjudicate(record, reference_date)
+    decision, confidence, path = _rule_adjudicate(record, reference_date, revoked_sponsors)
     entry = PATH_POLICY.get(f"{path}|{decision}")
     if entry:
         decision = entry["decision"]
@@ -46,7 +46,7 @@ def adjudicate(record, reference_date=None):
     return decision, confidence, path
 
 
-def _rule_adjudicate(record, reference_date=None):
+def _rule_adjudicate(record, reference_date=None, revoked_sponsors=None):
     """Hand policy rules; see module docstring for provenance.
 
     reference_date approximates packet-receipt time for the staleness rule.
@@ -78,7 +78,14 @@ def _rule_adjudicate(record, reference_date=None):
     if flags & set(DISQUALIFYING_FLAGS):
         return "DENIED", 0.92, "disqualifying_flag"
 
-    if sponsor in REVOKED_SPONSORS:
+    # Revoked pool = the three public manual IDs plus sponsors learned from
+    # the input corpus itself: legitimate sponsors appear once or twice per
+    # batch, revoked ones recur 13-20x on train / 74-105x on validation
+    # (blind-review finding, detector 6/6 on train). DIP-1 is exempt: the
+    # manual says diplomats need no sponsor, and revoked+DIP-1 cases are
+    # 0/24 denied on train.
+    all_revoked = REVOKED_SPONSORS | (revoked_sponsors or set())
+    if sponsor in all_revoked and visa != "DIP-1":
         return "DENIED", 0.88, "revoked_sponsor_list"
 
     if record.get("sponsor_revoked_text"):

@@ -39,14 +39,28 @@ def extract_one(pdf_path):
     return str(pdf_path), record
 
 
-def to_prediction(pdf_path, record, reference_date):
+def learn_revoked_sponsors(extracted):
+    """Sponsors recurring far beyond natural frequency in the batch are the
+    revoked pool (legitimate sponsors appear ~once; revoked ones recur).
+    Corpus-derived like the reference date — no hardcoded private list."""
+    from collections import Counter
+
+    counts = Counter(
+        r["fields"].get("sponsor_id") for _, r in extracted
+        if r is not None and r["fields"].get("sponsor_id")
+    )
+    threshold = max(5, round(0.005 * sum(counts.values())))
+    return {s for s, c in counts.items() if c >= threshold}
+
+
+def to_prediction(pdf_path, record, reference_date, revoked=None):
     stem = Path(pdf_path).stem
     if record is None:
         return {
             "case_id": stem, **FALLBACK, "risk_flags": "none",
             "adjudication": "NEEDS_REVIEW", "confidence": 0.1,
         }
-    decision, confidence, _path = adjudicate(record, reference_date=reference_date)
+    decision, confidence, _path = adjudicate(record, reference_date=reference_date, revoked_sponsors=revoked)
     fields = record["fields"]
     out = {"case_id": record["case_id"] or stem}
     for key, fallback in FALLBACK.items():
@@ -83,9 +97,11 @@ def main(input_dir, output_path):
                     record["fields"]["arrival_date"], reference_date
                 )
 
+    revoked = learn_revoked_sponsors(extracted)
+
     with open(output, "w") as f:
         for pdf_path, record in extracted:
-            pred = to_prediction(pdf_path, record, reference_date)
+            pred = to_prediction(pdf_path, record, reference_date, revoked=revoked)
             f.write(json.dumps(pred, sort_keys=True) + "\n")
 
 

@@ -62,6 +62,9 @@ def main(train_dir, labels_csv):
                     record["fields"]["arrival_date"], reference
                 )
 
+    from solution import learn_revoked_sponsors
+    revoked = learn_revoked_sponsors(extracted)
+
     dists = defaultdict(Counter)
     for path, record in extracted:
         if record is None:
@@ -70,7 +73,7 @@ def main(train_dir, labels_csv):
         t = truth.get(cid)
         if not t:
             continue
-        decision, _, rule_path = _rule_adjudicate(record, reference_date=reference)
+        decision, _, rule_path = _rule_adjudicate(record, reference_date=reference, revoked_sponsors=revoked)
         dists[f"{rule_path}|{decision}"][t["adjudication"]] += 1
 
     lines = [
