@@ -24,6 +24,7 @@ Scored on `data/train` (1,000 PDFs) with the official `evaluate.py`. Total /150.
 | v1.7 attestation prose extraction | 117.14 | 40.49 | 61.90 | 14.75 | 22 | letters state purpose ('expected on Earth for field repair') and visa ('class MED-3 compliance') in prose — extracted with cleaner validation, filling the two largest recoverable missing-value pools (purpose 225, visa 192); unclassifiable pages 944 -> 894, biometric recognition 437 -> 486 |
 | v1.8 sweep-closing garble fixes | 117.09 | 40.50 | 61.84 | 14.75 | 22 | sponsor letter-digit translation (SPNZ742->SPN-2742, SPI prefix); unique-prefix visa resolution (MED5->MED-3 — DIP/MED/TRANSIT have one class each); train-flat but generalization-positive: these garble families will lack redundant channels on private data. Page sweep complete: remaining 894 unclassifiable pages are 84% blank/noise; all mid-content families fixed or priced |
 | v1.9 bold-ink native-image recovery (user-observed) | 117.30 | 40.62 | 61.97 | 14.71 | 22 | ink-bloated scans: page-render compositing fuses bold strokes into blobs; OCRing the embedded image at native resolution, 2x upscaled + MaxFilter(3) thinning, recovers the text (specimen went footer-only -> 5 fields); quality-gated to weak pages |
+| v2.0 wide deskew (user-observed crooked scans) | 117.32 | 40.55 | 61.86 | 14.91 | 23 | skew census: ~2% of scan pages tilt beyond the old ±6° sweep (to ~20°); range widened to ±20° — train-neutral, private-set insurance for unknown scanner-tilt distributions |
 
 ## Key dataset facts (train)
 

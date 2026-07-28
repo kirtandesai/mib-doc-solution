@@ -18,7 +18,7 @@ import pytesseract
 from PIL import Image
 
 RENDER_DPI = 200
-MAX_SKEW_DEG = 6.0
+MAX_SKEW_DEG = 20.0  # skew census: ~2% of scans tilt beyond 6 deg (up to ~20)
 SKEW_STEP_DEG = 0.5
 
 
