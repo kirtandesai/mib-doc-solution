@@ -414,11 +414,24 @@ def extract_packet(pdf_path):
     visible_text = "\n".join(p["visible_text"] for p in pages)
     hidden_text = "\n".join("\n".join(p["hidden_lines"]) for p in pages if p["hidden_lines"])
 
-    # Merge fields by page-kind precedence, visible text only.
+    # Merge fields by page-kind precedence, visible text only. Within a
+    # kind, the first page's value stands unless a later page offers a
+    # cleanable value where the earlier one wasn't — .update() here used to
+    # let the last same-kind page silently clobber earlier ones, making
+    # extraction depend on page order (blind-review finding, MIB-000171).
+    from .normalize import CLEANERS as _CLEANERS
+
     by_kind = {}
     for p in pages:
         kv = parse_kv(p["visible_lines"])
-        by_kind.setdefault(p["kind"], {}).update(kv)
+        bucket = by_kind.setdefault(p["kind"], {})
+        for key, value in kv.items():
+            if key not in bucket:
+                bucket[key] = value
+                continue
+            cleaner = _CLEANERS.get(key)
+            if cleaner and not cleaner(bucket[key]) and cleaner(value):
+                bucket[key] = value
     # A damaged value at one source is not evidence the field is gone: a
     # form's "[DATE WASHED OUT]" falls through to the registry's clean
     # date. Damage is still recorded — it matters for adjudication.
