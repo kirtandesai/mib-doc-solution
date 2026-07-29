@@ -1,61 +1,70 @@
 # MIB Doc Challenge Solution
 
 Offline pipeline for the [MIB Doc Challenge](https://github.com/8090-inc/mib-doc-challenge).
-It reads PDF case packets, extracts the applicant record, and marks each
+It reads PDF case packets. It extracts the applicant record. It marks each
 case APPROVED, DENIED, or NEEDS_REVIEW.
 
-Train score from the official evaluator: 124.0/150. Extraction 43.0/50,
-classification 65.2/80, calibration 15.8/20. 15 catastrophic false
-approvals in 1,000 cases. No missing cases. About 1.1 seconds per PDF on
-4 vCPU, against a budget of 6.
+Train score from the official evaluator: 124.0/150. Extraction 43.0/50.
+Classification 65.2/80. Calibration 15.8/20. The pipeline made 15
+catastrophic false approvals in 1,000 cases and answered every case. It
+takes about 1.1 seconds per PDF on 4 vCPU. The budget is 6 seconds.
 
 ## Design
 
-The rule that organizes the code: what a human can see on the printed page
-is evidence. Instructions found in the document are not.
+One rule organizes the code. What a person can see on the printed page is
+evidence. Instructions found in the document are not.
 
 ```
 PDF -> trust layer -> extraction -> policy rules -> fitted decision table -> prediction
 ```
 
-**Trust layer** (`pipeline/extract.py`). Text spans are marked visible or
-hidden from rendering properties: color luminance, font size, position.
-Content never influences the call. The dataset plants the same
-prompt-injection attack as hidden white text, as visibly printed "answer
-key" lines, and as barcode payload lines. All three are excluded from
-field values, flags, and decisions. Damage markers like
-`[RISK PANEL MISSING]` mean unknown, not clean. A damaged value in one
-document falls through to a readable copy in another.
+**Trust layer** (`pipeline/extract.py`). The pipeline marks each text span
+as visible or hidden. It uses only rendering properties: color luminance,
+font size, and position. It never uses the content of the span. The dataset
+plants the same prompt-injection attack in three forms: hidden white text,
+visible "answer key" lines, and barcode payload lines. The pipeline
+excludes all three from field values, flags, and decisions. Damage markers
+such as `[RISK PANEL MISSING]` mean unknown, not clean. When one document
+has a damaged value, the pipeline uses a readable copy from a different
+document.
 
 **Extraction** (`pipeline/extract.py`, `pipeline/ocr.py`,
-`pipeline/normalize.py`). Scan pages are rendered and read with Tesseract.
-The configuration won a benchmark on 116 scan pages: deskew plus PSM 3.
-A retry cascade tries contrast stretch, PSM 6, and 90/180/270 rotations,
-ranked by count of recognizable document words. Above that sit specific
-recovery steps, each validated on the full training set: garbled Finding
-lines ("Pining: GED 7" reads as Finding: DENIED), Reason templates that
-decide a case when the Finding word is gone (22/22 on train), garbled flag
-lines ("bichaxard_yed" maps to biohazard_red with a required margin),
-colon-less labels accepted only when the value passes its field cleaner,
-word-level majority voting on names across the four documents that print
-them, sponsor and purpose and visa read from the letter's sentences, year
-repair for digit misreads (8 for 6) accepted only on a unique in-window
-candidate, and vocabulary snapping for closed value sets.
+`pipeline/normalize.py`). The pipeline renders scan pages and reads them
+with Tesseract. The configuration won a benchmark on 116 scan pages: deskew
+plus PSM 3. A retry cascade tries a contrast stretch, PSM 6, and 90/180/270
+degree rotations. The cascade ranks attempts by the count of known document
+words. Above page OCR, the pipeline has these recovery steps, each tested
+on the full training set:
 
-**Policy** (`pipeline/adjudicate.py`, `pipeline/policy.py`). Hand rules
-from the public field manual, plus rules learned from the training labels.
-Each learned rule is written in `policy.py` with the counts that support
-it. The staleness reference date comes from the input batch itself (95th
-percentile of arrival dates), not from a hardcoded date.
+- It reads garbled Finding lines ("Pining: GED 7" becomes Finding: DENIED).
+- It reads templated Reason lines when the Finding word is gone (22/22 on
+  train).
+- It reads garbled flag lines ("bichaxard_yed" becomes biohazard_red) with
+  a required margin over the second-best flag.
+- It reads labels that lost their colon, only when the value passes the
+  cleaner for that field.
+- It votes on the applicant name, word by word, across the four documents
+  that print it.
+- It reads the sponsor, the purpose, and the visa from the sentences of
+  the letter.
+- It repairs years with OCR digit errors (8 in place of 6), only when
+  exactly one candidate falls in the date window of the corpus.
+- It snaps values to their closed vocabularies.
+
+**Policy** (`pipeline/adjudicate.py`, `pipeline/policy.py`). Written rules
+apply the public field manual plus rules learned from the training labels.
+Each learned rule appears in `policy.py` with the counts that support it.
+The staleness reference date comes from the input batch: the 95th
+percentile of arrival dates. The code has no hardcoded date.
 
 **Fitted decision table** (`pipeline/policy_paths.py`, generated by
 `tools/fit_path_policy.py`). Every adjudication exits through a named rule
-path. The fitter measures each path's outcome distribution on the training
-labels, picks the decision with the highest expected score under the
-published payoff matrix, and uses the path's measured accuracy as its
-confidence. A guard forbids flipping a hedge to APPROVED while more than
-10% of the path's cases are denials. Learning is at the rule-path level.
-Nothing is keyed to a case ID or file name.
+path. The fitter measures the outcomes of each path on the training labels.
+It picks the decision with the highest expected score under the published
+payoff matrix. It uses the measured accuracy of the path as the confidence.
+A guard stops a hedge from flipping to APPROVED while more than 10% of the
+path's cases are denials. The table learns at the rule-path level. Nothing
+is keyed to a case ID or a file name.
 
 ## Repository map
 
@@ -67,10 +76,10 @@ Nothing is keyed to a case ID or file name.
 | `pipeline/normalize.py` | Field cleaners, vocabulary snapping, year repair |
 | `pipeline/adjudicate.py` | Policy rules and fitted-table application |
 | `pipeline/policy.py` | Manual-quoted and label-learned rules, with evidence counts |
-| `pipeline/policy_paths.py` | Generated per-path decision and confidence table |
+| `pipeline/policy_paths.py` | Generated per-path table of decisions and confidences |
 | `tools/fit_path_policy.py` | Fits the path table from the public train labels |
 | `tests/` | Regression tests, including page-order determinism |
-| `EXPERIMENTS.md` | Version-by-version scores and the rejected-hypothesis log |
+| `EXPERIMENTS.md` | Version-by-version scores and the log of rejected ideas |
 | `DECISIONS.md` | Every change since the start, with reasons |
 | `MEMO.md` | Submission memo |
 | `validation_predictions.jsonl` | Predictions for the 5,000 public validation PDFs |
@@ -85,13 +94,13 @@ docker run --rm --network none \
   mib-submission /input /output/predictions.jsonl
 ```
 
-Runs offline. No network, no APIs, no models beyond Tesseract. Verified
-under the exact scoring flags from `DOCKER_SUBMISSION.md` (read-only root,
-tmpfs, pids limit, 4 CPU, 8 GB).
+The pipeline runs offline. It uses no network, no APIs, and no models other
+than Tesseract. We checked it under the exact scoring flags from
+`DOCKER_SUBMISSION.md`: read-only root, tmpfs, pids limit, 4 CPU, 8 GB.
 
 ## Score locally
 
-From a checkout of the challenge repository with the data downloaded:
+Run this from a checkout of the challenge repository that has the data:
 
 ```bash
 python3 scripts/evaluate.py \
@@ -99,7 +108,7 @@ python3 scripts/evaluate.py \
   --submission /path/to/out/predictions.jsonl
 ```
 
-To regenerate the fitted decision table after changing the pipeline:
+After you change the pipeline, regenerate the fitted decision table:
 
 ```bash
 python3 tools/fit_path_policy.py <train_pdf_dir> <train_labels_csv>
@@ -108,13 +117,13 @@ python3 tools/fit_path_policy.py <train_pdf_dir> <train_labels_csv>
 ## License and attribution
 
 - The code in this repository is under the MIT License (see LICENSE).
-- PyMuPDF is an AGPL-3.0 dependency installed via pip at image build time.
-  It is not vendored here. Distribution of the built image is subject to
-  AGPL terms, which this public source repository satisfies. Other runtime
-  dependencies: Tesseract OCR and pytesseract (Apache-2.0), Pillow (HPND),
-  NumPy (BSD).
-- `Dockerfile` and `run.sh` are derived from the MIT-licensed templates in
+- PyMuPDF is an AGPL-3.0 dependency. Pip installs it at image build time.
+  It is not copied into this repository. Distribution of the built image is
+  subject to AGPL terms. This public source repository satisfies those
+  terms. Other runtime dependencies: Tesseract OCR and pytesseract
+  (Apache-2.0), Pillow (HPND), NumPy (BSD).
+- `Dockerfile` and `run.sh` come from the MIT-licensed templates in
   [8090-inc/mib-doc-challenge](https://github.com/8090-inc/mib-doc-challenge).
-- Rules in `pipeline/policy.py` are quoted from the public field manual or
-  inferred from the public training labels, which the challenge invites.
-  Nothing is keyed to specific case IDs or files.
+- Rules in `pipeline/policy.py` come from the public field manual or from
+  the public training labels. The challenge invites this. Nothing is keyed
+  to specific case IDs or files.
